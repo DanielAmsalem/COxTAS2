@@ -20,7 +20,6 @@ print(f"Output directory: {output_dir.resolve()}", flush=True)
 # --- Standard Imports ---
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColorMap, ListedColormap
 import time
 import concurrent.futures
 
@@ -288,8 +287,9 @@ class SpinDynamicsEngine:
 
         # --- PLOT 2: Discrete Phase Classification Map ---
         plt.figure(figsize=(9, 7))
-        # Custom discrete colormap: Gray (PM), Green (120/Pol), Blue (Tetra), Red (Nematic)
-        cmap_discrete = ListedColormap(['lightgray', 'mediumseagreen', 'royalblue', 'firebrick'])
+
+        # Uses built-in pyplot logic to grab a categorical map with exactly 4 distinct colors
+        cmap_discrete = plt.cm.get_cmap('tab10', 4)
 
         im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=3.5)
 
