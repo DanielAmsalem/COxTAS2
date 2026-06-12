@@ -12,7 +12,8 @@ num_workers = int(total_cpus / ratio)
 print(f"worker number set to {num_workers} ; for {total_cpus} cpus", flush=True)
 
 # --- Setup Output Directories ---
-output_dir = Path("Spin_phase_daigram_MC")
+sweeps = 5000
+output_dir = Path(f"Spin_phase_daigram_MC_1000{sweeps}")
 output_dir.mkdir(parents=True, exist_ok=True)
 print(f"Output directory: {output_dir.resolve()}", flush=True)
 
@@ -253,4 +254,4 @@ class SpinDynamicsEngine:
 if __name__ == "__main__":
     engine = SpinDynamicsEngine(L=30)
     # Executing the full parallel grid mapping
-    engine.get_phase_diagram(workers=num_workers, sweeps=5000)
+    engine.get_phase_diagram(workers=num_workers, sweeps=sweeps)
