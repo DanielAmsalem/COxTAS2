@@ -13,13 +13,14 @@ print(f"worker number set to {num_workers} ; for {total_cpus} cpus", flush=True)
 
 # --- Setup Output Directories ---
 sweeps = 5000
-output_dir = Path(f"Spin_phase_daigram_MC_1000{sweeps}")
+output_dir = Path(f"Spin_phase_daigram_MC_{sweeps}sweeps")
 output_dir.mkdir(parents=True, exist_ok=True)
 print(f"Output directory: {output_dir.resolve()}", flush=True)
 
 # --- Standard Imports ---
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColorMap, ListedColormap
 import time
 import concurrent.futures
 
@@ -174,7 +175,6 @@ class SpinDynamicsEngine:
 
     def is_PM(self, chi_sc, M_net, M_stag):
         """Determines if the sample is fully Paramagnetic (melted)."""
-        # If thermal noise destroys chirality, ferromagnetism, AND stripe order, it is PM.
         thresh = 0.05
         return (chi_sc < thresh) and (M_net < thresh) and (M_stag < thresh)
 
@@ -195,22 +195,43 @@ class SpinDynamicsEngine:
         chi_sc, m_net, m_stag = self.calculate_observables(relaxed_spins)
         pm_flag = self.is_PM(chi_sc, m_net, m_stag)
 
-        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, pm_flag
+        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, pm_flag
 
     def get_phase_diagram(self, workers=1, sweeps=5000):
-        """Generates the T vs H_ext Phase Diagram mapped by Scalar Spin Chirality using Multiprocessing."""
-        # Scanning exactly the physical ranges requested
-        T_vals = np.linspace(0.1, 40.0, 15)  # 0 to 40 Kelvin
-        H_vals = np.linspace(0.0, 8.0, 15)  # 0 to 8 Tesla
+        """Generates the T vs H_ext Phase Diagram mapped by Scalar Spin Chirality and Phase Types."""
+        T_vals = np.linspace(0.1, 40.0, 15)  # 15 points
+        H_vals = np.linspace(0.0, 15.0, 30)  # 30 points -> Extended to 15 Tesla
 
         Chi_Map = np.zeros((len(H_vals), len(T_vals)))
+        Phase_Map = np.zeros((len(H_vals), len(T_vals)))
+
+        # Dump simulation parameters to a log file
+        with open(output_dir / "simulation_parameters.txt", "w") as f:
+            f.write("=== Monte Carlo Simulation Parameters ===\n")
+            f.write(f"Grid Size: {self.L}x{self.L} (Cobalt sites: {self.N_co})\n")
+            f.write(f"Sweeps per annealing step: {sweeps}\n")
+            f.write(f"T points: {len(T_vals)} | Range: {T_vals[0]:.1f}K to {T_vals[-1]:.1f}K\n")
+            f.write(f"H points: {len(H_vals)} | Range: {H_vals[0]:.1f}T to {H_vals[-1]:.1f}T\n")
+            f.write("\n=== Hamiltonian Parameters ===\n")
+            f.write(f"J1 (NN): {self.J1}\n")
+            f.write(f"J2 (NNN): {self.J2}\n")
+            f.write(f"D_mag (DMI): {self.D_mag}\n")
+            f.write(f"B_bq (Biquadratic): {self.B_bq}\n")
+            f.write(f"K_ani (Easy-axis): {self.K_ani}\n")
+            f.write("\n=== Physics to Sim Conversions ===\n")
+            f.write(f"K_to_sim: {self.K_to_sim}\n")
+            f.write(f"Tesla_to_sim: {self.Tesla_to_sim}\n")
 
         tasks = []
         for h_idx, H_mag_T in enumerate(H_vals):
             for t_idx, T_val_K in enumerate(T_vals):
                 tasks.append((h_idx, t_idx, H_mag_T, T_val_K, sweeps))
 
+        total_tasks = len(tasks)
+        completed_tasks = 0
+
         print(f"\nStarting Phase Diagram Generation using {workers} parallel workers...")
+        print(f"Total grid points to compute: {total_tasks}", flush=True)
         start_time = time.time()
 
         # Distributed Embarrassingly Parallel Workload
@@ -218,40 +239,77 @@ class SpinDynamicsEngine:
             futures = [executor.submit(self.run_single_pixel, *task) for task in tasks]
 
             for future in concurrent.futures.as_completed(futures):
+                completed_tasks += 1
                 try:
-                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, pm_flag = future.result()
+                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, pm_flag = future.result()
+
+                    # 1. Update Chirality Map
                     Chi_Map[h_idx, t_idx] = chi_sc
 
-                    phase_str = "PM" if pm_flag else ("3Q" if chi_sc > 0.1 else "Polarized/Other")
-                    print(f"H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Chi={chi_sc:.3f}, M={m_net:.3f} | [{phase_str}]",
-                          flush=True)
+                    # 2. Update Discrete Phase Map
+                    # 0: PM | 1: 120/Polarized | 2: Tetra (3Q) | 3: Nematic (Stripe)
+                    if pm_flag:
+                        Phase_Map[h_idx, t_idx] = 0
+                        phase_str = "PM"
+                    elif chi_sc > 0.1:
+                        Phase_Map[h_idx, t_idx] = 2
+                        phase_str = "tetra"
+                    elif m_stag > 0.1:
+                        Phase_Map[h_idx, t_idx] = 3
+                        phase_str = "nematic(stripe)"
+                    else:
+                        Phase_Map[h_idx, t_idx] = 1
+                        phase_str = "120/Polarized"
+
+                    print(
+                        f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Chi={chi_sc:.3f}, M_net={m_net:.3f}, M_stag={m_stag:.3f} | [{phase_str}]",
+                        flush=True)
+
                 except Exception as exc:
-                    print(f"A worker generated an exception: {exc}", flush=True)
+                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] A worker generated an exception: {exc}",
+                          flush=True)
 
-        print(f"Diagram completed in {time.time() - start_time:.1f} seconds.")
+        print(f"Diagrams completed in {time.time() - start_time:.1f} seconds.")
 
-        # Plotting the diagram
+        # --- PLOT 1: Continuous Scalar Spin Chirality Map ---
         plt.figure(figsize=(9, 7))
-
         X, Y = np.meshgrid(T_vals, H_vals)
-        # Replaced custom color map with standard 'hot_r' (white -> yellow -> red -> black)
         im = plt.pcolormesh(X, Y, Chi_Map, shading='auto', cmap='hot_r')
         plt.colorbar(im, label='|Scalar Spin Chirality| ($\chi_{sc}$)')
-        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Physical Units Mapping)")
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Continuous Chirality Map)")
+        plt.xlabel("Temperature (Kelvin)")
+        plt.ylabel("In-Plane Magnetic Field (Tesla)")
+        plt.contour(X, Y, Chi_Map, levels=[0.15], colors='blue', linewidths=2, linestyles='--')
+
+        plt.tight_layout()
+        save_path_chi = output_dir / "MC_Phase_Diagram_Chirality.png"
+        plt.savefig(save_path_chi, dpi=300)
+        plt.close()
+
+        # --- PLOT 2: Discrete Phase Classification Map ---
+        plt.figure(figsize=(9, 7))
+        # Custom discrete colormap: Gray (PM), Green (120/Pol), Blue (Tetra), Red (Nematic)
+        cmap_discrete = ListedColormap(['lightgray', 'mediumseagreen', 'royalblue', 'firebrick'])
+
+        im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=3.5)
+
+        # Setup specific ticks and labels for the colorbar
+        cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3])
+        cbar.ax.set_yticklabels(['PM', '120 / Polarized', 'Tetra (3Q)', 'Nematic (Stripe)'])
+
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Discrete Phase Map)")
         plt.xlabel("Temperature (Kelvin)")
         plt.ylabel("In-Plane Magnetic Field (Tesla)")
 
-        # Approximate 3Q phase boundary contour
-        plt.contour(X, Y, Chi_Map, levels=[0.2], colors='blue', linewidths=2, linestyles='--')
-
         plt.tight_layout()
-        save_path = output_dir / "MC_Phase_Diagram.png"
-        plt.savefig(save_path, dpi=300)
+        save_path_phase = output_dir / "MC_Phase_Diagram_Discrete.png"
+        plt.savefig(save_path_phase, dpi=300)
         plt.close()
-        print(f"Saved to {save_path.resolve()}")
+
+        print(f"Saved Chirality Map to {save_path_chi.resolve()}")
+        print(f"Saved Discrete Phase Map to {save_path_phase.resolve()}")
 
 
 if __name__ == "__main__":
     engine = SpinDynamicsEngine(L=30)
-    # Executing the full parallel grid mapping
     engine.get_phase_diagram(workers=num_workers, sweeps=sweeps)
