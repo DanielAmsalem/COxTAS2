@@ -13,7 +13,7 @@ print(f"worker number set to {num_workers} ; for {total_cpus} cpus", flush=True)
 
 # --- Setup Output Directories ---
 sweeps = 5000
-output_dir = Path(f"Spin_phase_daigram_MC_{sweeps}sweeps")
+output_dir = Path(f"Spin_phase_daigram_MC_{sweeps}sweeps_PolarOption")
 output_dir.mkdir(parents=True, exist_ok=True)
 print(f"Output directory: {output_dir.resolve()}", flush=True)
 
@@ -246,7 +246,7 @@ class SpinDynamicsEngine:
                     Chi_Map[h_idx, t_idx] = chi_sc
 
                     # 2. Update Discrete Phase Map
-                    # 0: PM | 1: 120/Polarized | 2: Tetra (3Q) | 3: Nematic (Stripe)
+                    # 0: PM | 1: 120 | 2: Tetra (3Q) | 3: Nematic (Stripe) | 4: Polarized
                     if pm_flag:
                         Phase_Map[h_idx, t_idx] = 0
                         phase_str = "PM"
@@ -256,9 +256,12 @@ class SpinDynamicsEngine:
                     elif m_stag > 0.1:
                         Phase_Map[h_idx, t_idx] = 3
                         phase_str = "nematic(stripe)"
+                    elif m_net > 0.08:
+                        Phase_Map[h_idx, t_idx] = 4
+                        phase_str = "polarized"
                     else:
                         Phase_Map[h_idx, t_idx] = 1
-                        phase_str = "120/Polarized"
+                        phase_str = "120"
 
                     print(
                         f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Chi={chi_sc:.3f}, M_net={m_net:.3f}, M_stag={m_stag:.3f} | [{phase_str}]",
@@ -288,14 +291,14 @@ class SpinDynamicsEngine:
         # --- PLOT 2: Discrete Phase Classification Map ---
         plt.figure(figsize=(9, 7))
 
-        # Uses built-in pyplot logic to grab a categorical map with exactly 4 distinct colors
-        cmap_discrete = plt.cm.get_cmap('tab10', 4)
+        # Uses built-in pyplot logic to grab a categorical map with exactly 5 distinct colors
+        cmap_discrete = plt.get_cmap('tab10', 5)
 
-        im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=3.5)
+        im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=4.5)
 
         # Setup specific ticks and labels for the colorbar
-        cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3])
-        cbar.ax.set_yticklabels(['PM', '120 / Polarized', 'Tetra (3Q)', 'Nematic (Stripe)'])
+        cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3, 4])
+        cbar.ax.set_yticklabels(['PM', '120', 'Tetra (3Q)', 'Nematic (Stripe)', 'Polarized'])
 
         plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Discrete Phase Map)")
         plt.xlabel("Temperature (Kelvin)")
