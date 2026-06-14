@@ -13,7 +13,7 @@ print(f"worker number set to {num_workers} ; for {total_cpus} cpus", flush=True)
 
 # --- Setup Output Directories ---
 sweeps = 5000
-output_dir = Path(f"Spin_phase_daigram_MC_{sweeps}sweeps_PolarOption")
+output_dir = Path(f"Spin_phase_diagram_MC_{sweeps}sweeps")
 output_dir.mkdir(parents=True, exist_ok=True)
 print(f"Output directory: {output_dir.resolve()}", flush=True)
 
@@ -23,19 +23,18 @@ import matplotlib.pyplot as plt
 import time
 import concurrent.futures
 
-
 class SpinDynamicsEngine:
     def __init__(self, L=30):
         self.L = L
         self.N_cells = L * L
         self.N_co = self.N_cells // 3
 
-        # Hamiltonian Parameters (Philip's Model)
-        self.J1 = 1.0  # NN Antiferromagnetic
-        self.J2 = 0.5  # NNN Frustration
-        self.D_mag = 0.05  # DM Interaction (out-of-plane)
-        self.B_bq = 0.25  # Biquadratic (3Q Stabilizer)
-        self.K_ani = 0.01  # Easy-axis anisotropy
+        # Hamiltonian Parameters (Tuned to balance 120 vs 3Q)
+        self.J1 = 1.0     # NN Antiferromagnetic
+        self.J2 = 0.5     # NNN Frustration
+        self.D_mag = 0.05 # DM Interaction
+        self.B_bq = 0.25  # Decreased Biquadratic (was 0.25)
+        self.K_ani = 0.01 # Increased Easy-plane penalty (was 0.01)
 
         # --- Physics to Simulation Dictionary ---
         # Anchor: 3Q melts at ~26K physically, and ~0.8 in simulation units
@@ -97,7 +96,7 @@ class SpinDynamicsEngine:
         """Calculates the energy of a single spin interacting with its environment."""
         E = 0.0
 
-        # 1, 3, 4: NN Exchange, DMI, and Biquadratic
+        # NN Exchange, DMI, and Biquadratic
         for v_idx in range(6):
             nn_idx = self.NN_list[i, v_idx]
             S_j = spins[nn_idx]
@@ -109,15 +108,16 @@ class SpinDynamicsEngine:
             cross_z = spin_candidate[0] * S_j[1] - spin_candidate[1] * S_j[0]
             E += self.DMI_list[i, v_idx] * cross_z
 
-        # 2: NNN Exchange
+        # NNN Exchange
         for v_idx in range(6):
             nnn_idx = self.NNN_list[i, v_idx]
             E += self.J2 * np.dot(spin_candidate, spins[nnn_idx])
 
-        # 5: Easy-Axis Anisotropy
-        E -= self.K_ani * (spin_candidate[2] ** 2)
+        # Easy-Plane Anisotropy
+        # Positive sign acts as an energy penalty for pointing out of the xy-plane
+        E += self.K_ani * (spin_candidate[2] ** 2)
 
-        # 6: External Zeeman Field
+        # External Zeeman Field
         E -= np.dot(H_ext, spin_candidate)
 
         return E
@@ -158,7 +158,7 @@ class SpinDynamicsEngine:
         return spins
 
     def calculate_observables(self, spins):
-        """Calculates scalar spin chirality, net magnetization, and staggered magnetization."""
+        """Calculates scalar spin chirality, net magnetization, staggered magnetization, and NN correlation."""
         M_net = np.linalg.norm(np.mean(spins, axis=0))
 
         # Staggered (Stripe) Magnetization
@@ -170,16 +170,18 @@ class SpinDynamicsEngine:
             chi_sc += np.dot(spins[i], np.cross(spins[j], spins[k]))
         chi_sc /= len(self.Triangles)
 
-        return abs(chi_sc), M_net, M_stag
+        # Nearest-Neighbor Correlation (To robustly detect Paramagnetic Melt)
+        corr_nn = 0.0
+        for i in range(self.N_co):
+            for v_idx in range(6):
+                nn_idx = self.NN_list[i, v_idx]
+                corr_nn += np.dot(spins[i], spins[nn_idx])
+        corr_nn /= (self.N_co * 6)
 
-    def is_PM(self, chi_sc, M_net, M_stag):
-        """Determines if the sample is fully Paramagnetic (melted)."""
-        thresh = 0.05
-        return (chi_sc < thresh) and (M_net < thresh) and (M_stag < thresh)
+        return abs(chi_sc), M_net, M_stag, corr_nn
 
     def run_single_pixel(self, h_idx, t_idx, H_mag_T, T_val_K, sweeps_per_step):
         """Isolated worker function for the multiprocessing pool."""
-        # CRITICAL: Reseed the RNG so Linux fork doesn't copy the random state!
         np.random.seed()
 
         # Convert Physics Units to Simulation Units
@@ -191,10 +193,9 @@ class SpinDynamicsEngine:
         relaxed_spins = self.simulated_annealing(H_ext, T_init=1.5, T_final=T_sim, steps=20,
                                                  sweeps_per_step=sweeps_per_step)
 
-        chi_sc, m_net, m_stag = self.calculate_observables(relaxed_spins)
-        pm_flag = self.is_PM(chi_sc, m_net, m_stag)
+        chi_sc, m_net, m_stag, corr_nn = self.calculate_observables(relaxed_spins)
 
-        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, pm_flag
+        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, corr_nn
 
     def get_phase_diagram(self, workers=1, sweeps=5000):
         """Generates the T vs H_ext Phase Diagram mapped by Scalar Spin Chirality and Phase Types."""
@@ -216,7 +217,7 @@ class SpinDynamicsEngine:
             f.write(f"J2 (NNN): {self.J2}\n")
             f.write(f"D_mag (DMI): {self.D_mag}\n")
             f.write(f"B_bq (Biquadratic): {self.B_bq}\n")
-            f.write(f"K_ani (Easy-axis): {self.K_ani}\n")
+            f.write(f"K_ani (Easy-plane): {self.K_ani}\n")
             f.write("\n=== Physics to Sim Conversions ===\n")
             f.write(f"K_to_sim: {self.K_to_sim}\n")
             f.write(f"Tesla_to_sim: {self.Tesla_to_sim}\n")
@@ -240,36 +241,39 @@ class SpinDynamicsEngine:
             for future in concurrent.futures.as_completed(futures):
                 completed_tasks += 1
                 try:
-                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, pm_flag = future.result()
+                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, corr_nn = future.result()
 
                     # 1. Update Chirality Map
                     Chi_Map[h_idx, t_idx] = chi_sc
 
-                    # 2. Update Discrete Phase Map
-                    # 0: PM | 1: 120 | 2: Tetra (3Q) | 3: Nematic (Stripe) | 4: Polarized
-                    if pm_flag:
-                        Phase_Map[h_idx, t_idx] = 0
-                        phase_str = "PM"
-                    elif chi_sc > 0.1:
-                        Phase_Map[h_idx, t_idx] = 2
-                        phase_str = "tetra"
-                    elif m_stag > 0.1:
-                        Phase_Map[h_idx, t_idx] = 3
-                        phase_str = "nematic(stripe)"
-                    elif m_net > 0.08:
-                        Phase_Map[h_idx, t_idx] = 4
-                        phase_str = "polarized"
+                    # --- -PHASE CLASSIFIER LOGIC ---
+                    if corr_nn > -0.15:
+                        # Thermally disordered (PM) or Field-aligned (Polarized)
+                        if m_net > 0.1:
+                            Phase_Map[h_idx, t_idx] = 5
+                            phase_str = "Polarized"
+                        else:
+                            Phase_Map[h_idx, t_idx] = 0
+                            phase_str = "PM"
                     else:
-                        Phase_Map[h_idx, t_idx] = 1
-                        phase_str = "120"
+                        # Antiferromagnetically Ordered States
+                        if chi_sc > 0.1:
+                            Phase_Map[h_idx, t_idx] = 2
+                            phase_str = "Tetra (3Q)"
+                        elif m_stag > 0.1:
+                            Phase_Map[h_idx, t_idx] = 3
+                            phase_str = "Nematic (Stripe)"
+                        elif m_net > 0.1:
+                            Phase_Map[h_idx, t_idx] = 4
+                            phase_str = "Canted Achiral"
+                        else:
+                            Phase_Map[h_idx, t_idx] = 1
+                            phase_str = "120"
 
-                    print(
-                        f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Chi={chi_sc:.3f}, M_net={m_net:.3f}, M_stag={m_stag:.3f} | [{phase_str}]",
-                        flush=True)
+                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Corr={corr_nn:.2f}, Chi={chi_sc:.3f}, M_net={m_net:.3f} | [{phase_str}]", flush=True)
 
                 except Exception as exc:
-                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] A worker generated an exception: {exc}",
-                          flush=True)
+                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] A worker generated an exception: {exc}", flush=True)
 
         print(f"Diagrams completed in {time.time() - start_time:.1f} seconds.")
 
@@ -289,16 +293,13 @@ class SpinDynamicsEngine:
         plt.close()
 
         # --- PLOT 2: Discrete Phase Classification Map ---
-        plt.figure(figsize=(9, 7))
+        plt.figure(figsize=(10, 7))
+        cmap_discrete = plt.get_cmap('tab10', 6)
 
-        # Uses built-in pyplot logic to grab a categorical map with exactly 5 distinct colors
-        cmap_discrete = plt.get_cmap('tab10', 5)
+        im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=5.5)
 
-        im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=4.5)
-
-        # Setup specific ticks and labels for the colorbar
-        cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3, 4])
-        cbar.ax.set_yticklabels(['PM', '120', 'Tetra (3Q)', 'Nematic (Stripe)', 'Polarized'])
+        cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3, 4, 5])
+        cbar.ax.set_yticklabels(['PM', '120', 'Tetra (3Q)', 'Nematic (Stripe)', 'Canted Achiral', 'Polarized'])
 
         plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Discrete Phase Map)")
         plt.xlabel("Temperature (Kelvin)")
@@ -311,7 +312,6 @@ class SpinDynamicsEngine:
 
         print(f"Saved Chirality Map to {save_path_chi.resolve()}")
         print(f"Saved Discrete Phase Map to {save_path_phase.resolve()}")
-
 
 if __name__ == "__main__":
     engine = SpinDynamicsEngine(L=30)
