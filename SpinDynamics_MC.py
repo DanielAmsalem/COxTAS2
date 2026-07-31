@@ -2,18 +2,17 @@ import os
 from pathlib import Path
 
 # --- Setup SLURM Worker and Thread Allocation ---
-ratio = 10 / 9
-os.environ["OPENBLAS_NUM_THREADS"] = str(int(ratio))
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["MKL_NUM_THREADS"] = "1"
 
 total_cpus = int(os.environ.get('SLURM_CPUS_PER_TASK', 100))
-num_workers = int(total_cpus / ratio)
+num_workers = max(int(total_cpus - 5), 1)
 print(f"worker number set to {num_workers} ; for {total_cpus} cpus", flush=True)
 
 # --- Setup Output Directories ---
 sweeps = 5000
-output_dir = Path(f"Spin_phase_diagram_MC_{sweeps}sweeps")
+output_dir = Path(f"Spin_phase_diagram_MC_{sweeps}sweeps___newLogic_mstag0_4")
 output_dir.mkdir(parents=True, exist_ok=True)
 print(f"Output directory: {output_dir.resolve()}", flush=True)
 
@@ -23,18 +22,19 @@ import matplotlib.pyplot as plt
 import time
 import concurrent.futures
 
+
 class SpinDynamicsEngine:
     def __init__(self, L=30):
         self.L = L
         self.N_cells = L * L
         self.N_co = self.N_cells // 3
 
-        # Hamiltonian Parameters (Tuned to balance 120 vs 3Q)
-        self.J1 = 1.0     # NN Antiferromagnetic
-        self.J2 = 0.5     # NNN Frustration
-        self.D_mag = 0.05 # DM Interaction
-        self.B_bq = 0.25  # Decreased Biquadratic (was 0.25)
-        self.K_ani = 0.01 # Increased Easy-plane penalty (was 0.01)
+        # Hamiltonian Parameters (Strictly Philip's Model)
+        self.J1 = 1.0  # NN Antiferromagnetic
+        self.J2 = 0.5  # NNN Frustration
+        self.D_mag = 0.05  # DM Interaction
+        self.B_bq = 0.25  # Biquadratic (3Q Stabilizer)
+        self.K_ani = 0.01  # Easy-plane anisotropy (Penalizes Sz with +)
 
         # --- Physics to Simulation Dictionary ---
         # Anchor: 3Q melts at ~26K physically, and ~0.8 in simulation units
@@ -68,15 +68,26 @@ class SpinDynamicsEngine:
         self.DMI_list = np.zeros((self.N_co, 6), dtype=float)
         self.NNN_list = np.zeros((self.N_co, 6), dtype=int)
         self.Triangles = []
-        self.Sublattice_Phase = np.zeros(self.N_co)  # For staggered stripe tracking
+
+        # 1. Separate the lattice into two sub-lists: Up_Triangles and Down_Triangles.
+        self.Up_Triangles = []
+        self.Down_Triangles = []
+
+        # FIXED B: Properly initialize the three sublattice phase arrays
+        self.Sublattice_Phase1 = np.zeros(self.N_co)
+        self.Sublattice_Phase2 = np.zeros(self.N_co)
+        self.Sublattice_Phase3 = np.zeros(self.N_co)
 
         for i in range(self.N_co):
             n1, n2 = self.idx_to_coord[i]
 
-            # Simple stripe sublattice phase (-1 or 1) based on row parity
-            self.Sublattice_Phase[i] = (-1) ** ((2 * n1 + n2) // 3)
+            x = (2 * n1 + n2) // 3
+            y = (-n1 + n2) // 3
 
-            # NN and DMI mapping
+            self.Sublattice_Phase1[i] = (-1) ** x
+            self.Sublattice_Phase2[i] = (-1) ** y
+            self.Sublattice_Phase3[i] = (-1) ** (x + y)
+
             for v_idx, (dn1, dn2) in enumerate(self.nn_vecs):
                 nb_coord = ((n1 + dn1) % self.L, (n2 + dn2) % self.L)
                 self.NN_list[i, v_idx] = self.co_idx_map[nb_coord]
@@ -87,10 +98,19 @@ class SpinDynamicsEngine:
                 nb_coord = ((n1 + dn1) % self.L, (n2 + dn2) % self.L)
                 self.NNN_list[i, v_idx] = self.co_idx_map[nb_coord]
 
-            # Triangle mapping
             t1 = self.co_idx_map[((n1 + 1) % self.L, (n2 + 1) % self.L)]
             t2 = self.co_idx_map[((n1 - 1) % self.L, (n2 + 2) % self.L)]
             self.Triangles.append((i, t1, t2))
+
+            # Up Triangle mapping
+            up_t1 = self.co_idx_map[((n1 + 1) % self.L, (n2 + 1) % self.L)]
+            up_t2 = self.co_idx_map[((n1 - 1) % self.L, (n2 + 2) % self.L)]
+            self.Up_Triangles.append((i, up_t1, up_t2))
+
+            # Down Triangle mapping
+            down_t1 = self.co_idx_map[((n1 - 1) % self.L, (n2 - 1) % self.L)]
+            down_t2 = self.co_idx_map[((n1 + 1) % self.L, (n2 - 2) % self.L)]
+            self.Down_Triangles.append((i, down_t1, down_t2))
 
     def get_local_energy(self, i, spin_candidate, spins, H_ext):
         """Calculates the energy of a single spin interacting with its environment."""
@@ -113,11 +133,7 @@ class SpinDynamicsEngine:
             nnn_idx = self.NNN_list[i, v_idx]
             E += self.J2 * np.dot(spin_candidate, spins[nnn_idx])
 
-        # Easy-Plane Anisotropy
-        # Positive sign acts as an energy penalty for pointing out of the xy-plane
         E += self.K_ani * (spin_candidate[2] ** 2)
-
-        # External Zeeman Field
         E -= np.dot(H_ext, spin_candidate)
 
         return E
@@ -158,19 +174,32 @@ class SpinDynamicsEngine:
         return spins
 
     def calculate_observables(self, spins):
-        """Calculates scalar spin chirality, net magnetization, staggered magnetization, and NN correlation."""
+        """Calculates Scalar Chirality, Vector Chirality, M_net, M_stag, and NN Correlation."""
         M_net = np.linalg.norm(np.mean(spins, axis=0))
 
-        # Staggered (Stripe) Magnetization
-        M_stag_vec = np.mean(spins * self.Sublattice_Phase[:, np.newaxis], axis=0)
-        M_stag = np.linalg.norm(M_stag_vec)
+        # This properly captures stripes even if they form perfectly in the XY-plane
+        M_stag_vec1 = np.mean(spins * self.Sublattice_Phase1[:, np.newaxis], axis=0)
+        M_stag_vec2 = np.mean(spins * self.Sublattice_Phase2[:, np.newaxis], axis=0)
+        M_stag_vec3 = np.mean(spins * self.Sublattice_Phase3[:, np.newaxis], axis=0)
+        M_stag = max(np.linalg.norm(M_stag_vec1), np.linalg.norm(M_stag_vec2), np.linalg.norm(M_stag_vec3))
 
-        chi_sc = 0.0
+        chi_sc_total = 0.0
+        chi_vec_total = 0.0
+
         for (i, j, k) in self.Triangles:
-            chi_sc += np.dot(spins[i], np.cross(spins[j], spins[k]))
-        chi_sc /= len(self.Triangles)
+            chi_sc_total += np.dot(spins[i], np.cross(spins[j], spins[k]))
 
-        # Nearest-Neighbor Correlation (To robustly detect Paramagnetic Melt)
+        for (i, j, k) in self.Up_Triangles:
+            v1 = spins[i][0] * spins[j][1] - spins[i][1] * spins[j][0]
+            v2 = spins[j][0] * spins[k][1] - spins[j][1] * spins[k][0]
+            v3 = spins[k][0] * spins[i][1] - spins[k][1] * spins[i][0]
+            chi_vec_total += v1 + v2 + v3
+
+        # FIXED A: Correct divisors appended to match the sub-lists they were calculated on
+        chi_sc = abs(chi_sc_total) / len(self.Triangles)
+        chi_vec = abs(chi_vec_total) / (3.0 * len(self.Up_Triangles))
+
+        # Nearest-Neighbor Correlation
         corr_nn = 0.0
         for i in range(self.N_co):
             for v_idx in range(6):
@@ -178,34 +207,36 @@ class SpinDynamicsEngine:
                 corr_nn += np.dot(spins[i], spins[nn_idx])
         corr_nn /= (self.N_co * 6)
 
-        return abs(chi_sc), M_net, M_stag, corr_nn
+        return chi_sc, chi_vec, M_net, M_stag, corr_nn
 
     def run_single_pixel(self, h_idx, t_idx, H_mag_T, T_val_K, sweeps_per_step):
         """Isolated worker function for the multiprocessing pool."""
         np.random.seed()
 
-        # Convert Physics Units to Simulation Units
-        T_sim = max(T_val_K * self.K_to_sim, 0.001)  # Prevent absolute 0 division
+        T_sim = max(T_val_K * self.K_to_sim, 0.001)
         H_sim = H_mag_T * self.Tesla_to_sim
-        H_ext = np.array([H_sim, 0.0, 0.0])
 
-        # T_init is high enough (1.5 sim units ~ 48 K) to melt the system initially
+        # External field strictly applied along Z-axis
+        H_ext = np.array([0.0, 0.0, H_sim])
+
         relaxed_spins = self.simulated_annealing(H_ext, T_init=1.5, T_final=T_sim, steps=20,
                                                  sweeps_per_step=sweeps_per_step)
 
-        chi_sc, m_net, m_stag, corr_nn = self.calculate_observables(relaxed_spins)
+        chi_sc, chi_vec, m_net, m_stag, corr_nn = self.calculate_observables(relaxed_spins)
 
-        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, corr_nn
+        return h_idx, t_idx, H_mag_T, T_val_K, chi_sc, chi_vec, m_net, m_stag, corr_nn
 
     def get_phase_diagram(self, workers=1, sweeps=5000):
-        """Generates the T vs H_ext Phase Diagram mapped by Scalar Spin Chirality and Phase Types."""
-        T_vals = np.linspace(0.1, 40.0, 15)  # 15 points
-        H_vals = np.linspace(0.0, 15.0, 30)  # 30 points -> Extended to 15 Tesla
+        T_vals = np.linspace(0.1, 40.0, 15)
+        H_vals = np.linspace(0.0, 15.0, 30)
 
         Chi_Map = np.zeros((len(H_vals), len(T_vals)))
+        ChiVec_Map = np.zeros((len(H_vals), len(T_vals)))
         Phase_Map = np.zeros((len(H_vals), len(T_vals)))
+        Mnet_Map = np.zeros((len(H_vals), len(T_vals)))
+        Mstag_Map = np.zeros((len(H_vals), len(T_vals)))
+        Corr_Map = np.zeros((len(H_vals), len(T_vals)))
 
-        # Dump simulation parameters to a log file
         with open(output_dir / "simulation_parameters.txt", "w") as f:
             f.write("=== Monte Carlo Simulation Parameters ===\n")
             f.write(f"Grid Size: {self.L}x{self.L} (Cobalt sites: {self.N_co})\n")
@@ -231,49 +262,54 @@ class SpinDynamicsEngine:
         completed_tasks = 0
 
         print(f"\nStarting Phase Diagram Generation using {workers} parallel workers...")
-        print(f"Total grid points to compute: {total_tasks}", flush=True)
         start_time = time.time()
 
-        # Distributed Embarrassingly Parallel Workload
         with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as executor:
             futures = [executor.submit(self.run_single_pixel, *task) for task in tasks]
 
             for future in concurrent.futures.as_completed(futures):
                 completed_tasks += 1
                 try:
-                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, m_net, m_stag, corr_nn = future.result()
+                    h_idx, t_idx, H_mag_T, T_val_K, chi_sc, chi_vec, m_net, m_stag, corr_nn = future.result()
 
-                    # 1. Update Chirality Map
+                    # 1. Update Continuous Maps
                     Chi_Map[h_idx, t_idx] = chi_sc
+                    ChiVec_Map[h_idx, t_idx] = chi_vec
+                    Mnet_Map[h_idx, t_idx] = m_net
+                    Mstag_Map[h_idx, t_idx] = m_stag
+                    Corr_Map[h_idx, t_idx] = corr_nn
 
-                    # --- -PHASE CLASSIFIER LOGIC ---
-                    if corr_nn > -0.15:
-                        # Thermally disordered (PM) or Field-aligned (Polarized)
-                        if m_net > 0.1:
-                            Phase_Map[h_idx, t_idx] = 5
-                            phase_str = "Polarized"
-                        else:
-                            Phase_Map[h_idx, t_idx] = 0
-                            phase_str = "PM"
+                    # --- 6 PHASES FUNNEL ---
+                    if chi_sc > 0.1:
+                        Phase_Map[h_idx, t_idx] = 2
+                        phase_str = "Tetra (3Q)"
+
+                    elif m_net > 0.8:
+                        Phase_Map[h_idx, t_idx] = 5
+                        phase_str = "Polarized"
+
+                    elif chi_vec > 0.1:
+                        Phase_Map[h_idx, t_idx] = 1
+                        phase_str = "120"
+
+                    elif m_stag > 0.4:
+                        Phase_Map[h_idx, t_idx] = 3
+                        phase_str = "Nematic (Stripe)"
+
+                    elif abs(corr_nn) < 0.1:
+                        Phase_Map[h_idx, t_idx] = 0
+                        phase_str = "PM"
+
                     else:
-                        # Antiferromagnetically Ordered States
-                        if chi_sc > 0.1:
-                            Phase_Map[h_idx, t_idx] = 2
-                            phase_str = "Tetra (3Q)"
-                        elif m_stag > 0.1:
-                            Phase_Map[h_idx, t_idx] = 3
-                            phase_str = "Nematic (Stripe)"
-                        elif m_net > 0.1:
-                            Phase_Map[h_idx, t_idx] = 4
-                            phase_str = "Canted Achiral"
-                        else:
-                            Phase_Map[h_idx, t_idx] = 1
-                            phase_str = "120"
+                        Phase_Map[h_idx, t_idx] = 4
+                        phase_str = "non-nematic achiral"
 
-                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Corr={corr_nn:.2f}, Chi={chi_sc:.3f}, M_net={m_net:.3f} | [{phase_str}]", flush=True)
+                    print(
+                        f"[Worker Progress: {completed_tasks}/{total_tasks}] H={H_mag_T:.1f}T, T={T_val_K:.1f}K | Corr={corr_nn:.2f}, Chi_vec={chi_vec:.3f}, M_stag={m_stag:.3f} | [{phase_str}]",
+                        flush=True)
 
                 except Exception as exc:
-                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] A worker generated an exception: {exc}", flush=True)
+                    print(f"[Worker Progress: {completed_tasks}/{total_tasks}] Exception: {exc}", flush=True)
 
         print(f"Diagrams completed in {time.time() - start_time:.1f} seconds.")
 
@@ -282,36 +318,77 @@ class SpinDynamicsEngine:
         X, Y = np.meshgrid(T_vals, H_vals)
         im = plt.pcolormesh(X, Y, Chi_Map, shading='auto', cmap='hot_r')
         plt.colorbar(im, label='|Scalar Spin Chirality| ($\chi_{sc}$)')
-        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Continuous Chirality Map)")
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Continuous Scalar Chirality)")
         plt.xlabel("Temperature (Kelvin)")
-        plt.ylabel("In-Plane Magnetic Field (Tesla)")
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
         plt.contour(X, Y, Chi_Map, levels=[0.15], colors='blue', linewidths=2, linestyles='--')
-
         plt.tight_layout()
-        save_path_chi = output_dir / "MC_Phase_Diagram_Chirality.png"
-        plt.savefig(save_path_chi, dpi=300)
+        plt.savefig(output_dir / "MC_Phase_Diagram_Chirality_Scalar.png", dpi=300)
         plt.close()
 
-        # --- PLOT 2: Discrete Phase Classification Map ---
+        # --- PLOT 2: Continuous Vector Spin Chirality Map ---
+        plt.figure(figsize=(9, 7))
+        im_vec = plt.pcolormesh(X, Y, ChiVec_Map, shading='auto', cmap='hot_r')
+        plt.colorbar(im_vec, label='|Vector Spin Chirality| (XY-Circulation)')
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Continuous Vector Chirality)")
+        plt.xlabel("Temperature (Kelvin)")
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
+        plt.contour(X, Y, ChiVec_Map, levels=[0.1], colors='cyan', linewidths=2, linestyles='--')
+        plt.tight_layout()
+        plt.savefig(output_dir / "MC_Phase_Diagram_Chirality_Vector.png", dpi=300)
+        plt.close()
+
+        # --- PLOT 3: Discrete Phase Classification Map ---
         plt.figure(figsize=(10, 7))
         cmap_discrete = plt.get_cmap('tab10', 6)
-
         im_phase = plt.pcolormesh(X, Y, Phase_Map, shading='auto', cmap=cmap_discrete, vmin=-0.5, vmax=5.5)
-
         cbar = plt.colorbar(im_phase, ticks=[0, 1, 2, 3, 4, 5])
-        cbar.ax.set_yticklabels(['PM', '120', 'Tetra (3Q)', 'Nematic (Stripe)', 'Canted Achiral', 'Polarized'])
-
-        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Discrete Phase Map)")
+        cbar.ax.set_yticklabels(['PM', '120', 'Tetra (3Q)', 'Nematic', 'non-nematic achiral', 'Polarized'])
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n")
         plt.xlabel("Temperature (Kelvin)")
-        plt.ylabel("In-Plane Magnetic Field (Tesla)")
-
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
         plt.tight_layout()
-        save_path_phase = output_dir / "MC_Phase_Diagram_Discrete.png"
-        plt.savefig(save_path_phase, dpi=300)
+        plt.savefig(output_dir / "MC_Phase_Diagram_Discrete.png", dpi=300)
         plt.close()
 
-        print(f"Saved Chirality Map to {save_path_chi.resolve()}")
-        print(f"Saved Discrete Phase Map to {save_path_phase.resolve()}")
+        # --- PLOT 4: Continuous Net Magnetization Map ---
+        plt.figure(figsize=(9, 7))
+        im_mnet = plt.pcolormesh(X, Y, Mnet_Map, shading='auto', cmap='viridis')
+        plt.colorbar(im_mnet, label='Net Magnetization ($M_{net}$)')
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Net Magnetization Map)")
+        plt.xlabel("Temperature (Kelvin)")
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
+        plt.contour(X, Y, Mnet_Map, levels=[0.1, 0.4, 0.8], colors='white', linewidths=1, linestyles='--')
+        plt.tight_layout()
+        plt.savefig(output_dir / "MC_Phase_Diagram_Mnet.png", dpi=300)
+        plt.close()
+
+        # --- PLOT 5: Continuous Staggered Magnetization Map ---
+        plt.figure(figsize=(9, 7))
+        im_mstag = plt.pcolormesh(X, Y, Mstag_Map, shading='auto', cmap='plasma')
+        plt.colorbar(im_mstag, label='Staggered Magnetization ($M_{stag}$)')
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Staggered Stripe Magnetization)")
+        plt.xlabel("Temperature (Kelvin)")
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
+        plt.contour(X, Y, Mstag_Map, levels=[0.1], colors='red', linewidths=2, linestyles='--')
+        plt.tight_layout()
+        plt.savefig(output_dir / "MC_Phase_Diagram_Mstag.png", dpi=300)
+        plt.close()
+
+        # --- PLOT 6: Continuous Nearest-Neighbor Correlation Map ---
+        plt.figure(figsize=(9, 7))
+        im_corr = plt.pcolormesh(X, Y, Corr_Map, shading='auto', cmap='coolwarm')
+        plt.colorbar(im_corr, label='Nearest-Neighbor Correlation ($Corr_{nn}$)')
+        plt.title("Magnetic Phase Diagram of $Co_{1/3}TaS_2$\n(Nearest-Neighbor Correlation)")
+        plt.xlabel("Temperature (Kelvin)")
+        plt.ylabel("Out-of-Plane Magnetic Field $H_z$ (Tesla)")
+        plt.contour(X, Y, Corr_Map, levels=[-0.1, 0.2], colors='black', linewidths=1, linestyles='--')
+        plt.tight_layout()
+        plt.savefig(output_dir / "MC_Phase_Diagram_NN_Corr.png", dpi=300)
+        plt.close()
+
+        print(f"Saved all 5 maps to {output_dir.resolve()}")
+
 
 if __name__ == "__main__":
     engine = SpinDynamicsEngine(L=30)
