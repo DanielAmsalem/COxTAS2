@@ -16,7 +16,8 @@ folder_pattern = re.compile(
     r"^no_sat_Under90_JointModel_Transport_T0_Canted_(symmetric_3Q|broken_3Q)_eta(\d+(?:\.\d+)?)_h(\d+(?:\.\d+)?)$"
 )
 #zfAMR_FC_results/theta_correct_no_sat
-base_dir = Path("/home/amsalda/Co3rd_Ta_S2/")
+# CANONICAL main.py output (pre-switch runs: zfAMR_FC_results/theta_correct_no_sat_under90)
+base_dir = Path("/home/amsalda/Co3rd_Ta_S2/zfAMR_results_tperp0.065_V0")
 matched_dirs = []
 
 for item in sorted(base_dir.iterdir()):

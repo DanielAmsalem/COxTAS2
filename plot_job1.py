@@ -13,16 +13,16 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 from collections import defaultdict
 
-ROOT_DIR = Path("/home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results_correct_t_inter")
+ROOT_DIR = Path("/home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results_tperp0.065_V0")
 THETA_OFFSET_DEG = 0.0  # Raw simulation frame (green main peak ~126 deg, red ~140 deg)
 MAX_HARMONIC = 12
 
 ABLATION_ORDER = [
-    ("full",        "Full Model (Baseline)"),
+    ("full",        r"Canonical Model ($V_{\mathrm{CoTa}}=0$, $t_\perp=0.065$)"),
     ("no_SOC",      r"No Ising SOC ($\lambda_{\mathrm{soc}} = 0$)"),
     ("no_t2_t3",    r"No NNN/NNNN ($t_2 = t_3 = 0$)"),
     ("no_t_inter",  r"No Bilayer Hop ($t_\perp = 0$)"),
-    ("no_V_CoTa",   r"No Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0$)"),
+    ("with_V_CoTa", r"Add Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0.07$)"),
     ("no_J_Co",     r"No Co Kondo ($J_{\mathrm{Co}} = 0$, $J_{\mathrm{CoTa}}$ kept)"),
     ("no_Co_block", r"Pure Ta + Kondo ($t_{\mathrm{Co}}=J_{\mathrm{Co}}=V_{\mathrm{CoTa}}=0$)"),
     ("weak_J_CoTa", r"Weak Kondo ($J_{\mathrm{CoTa}} = 1\,J_{\mathrm{Co}}$)"),

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Dedicated Phase 2A Plotter (Point 3: 4-Peak Evolution & Microscopic Diagnostics vs. chi)
-Strictly reads ONLY /home/amsalda/Co3rd_Ta_S2/chi_sweep_results/
-and saves plots to /home/amsalda/Co3rd_Ta_S2/chi_sweep_results/phase2A_plots/.
+Strictly reads ONLY /home/amsalda/Co3rd_Ta_S2/chi_sweep_results_tperp0.065_V0/ (canonical runs)
+and saves plots to /home/amsalda/Co3rd_Ta_S2/chi_sweep_results_tperp0.065_V0/phase2A_plots/.
 """
 import os
 import re
@@ -20,7 +20,7 @@ except ImportError:
     HAS_SCIPY = False
 
 
-CHI_ROOT = Path("/home/amsalda/Co3rd_Ta_S2/chi_sweep_results")
+CHI_ROOT = Path("/home/amsalda/Co3rd_Ta_S2/chi_sweep_results_tperp0.065_V0")  # CANONICAL
 THETA_OFFSET_DEG = 0.0  # Matches raw simulation figure (green main peak ~126, red ~140)
 MAX_HARMONIC = 12
 

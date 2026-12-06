@@ -56,7 +56,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = 0.1 * t_Ta_intra
+V_CoTa = 0.0  # CANONICAL (Dec 2026): no Co-Ta hybridization (was 0.1 * t_Ta_intra)
 
 # --- Transport, Field & Sweep Parameters ---
 eta_0 = 0.015
@@ -107,7 +107,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 
 # Dedicated parent folder so existing zfAMR_FC_results are never overwritten,
 # while subfolder names match plot_peaks.py / plot_zfAMR.py regex verbatim.
-base_out_root = Path("chi_sweep_results")
+base_out_root = Path("chi_sweep_results_tperp0.065_V0")  # CANONICAL runs
 out_dir = base_out_root / f"no_sat_Under90_JointModel_Transport_T0_Canted_{assigned_cfg}_eta{eta_0}_h{assigned_h}"
 out_dir.mkdir(parents=True, exist_ok=True)
 

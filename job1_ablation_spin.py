@@ -7,11 +7,14 @@ import json
 
 """
 JOB 1: T=0 SPIN-POLARIZATION + HAMILTONIAN ABLATION STUDY (NO RASHBA, NO ZEEMAN)
+CANONICAL BASELINE (Dec 2026): V_CoTa = 0 and bare t_Ta_inter = 0.065 eV. Variant 'full' is the
+canonical model; 'with_V_CoTa' adds V_CoTa = 0.07 eV back. Earlier runs used t_Ta_inter = 0.15,
+V_CoTa = 0.07 (see README.md, section 4).
 14 SLURM Array Tasks * 17 CPUs = 238 CPUs peak (<= 300 CPUs):
   Tasks  1-3  : full model, h = 11.0 T, chi = [1, 10, 100]
   Tasks  4-6  : full model, h = 40.0 T, chi = [1, 10, 100]
   Tasks  7-14 : Hamiltonian term ablations at h = 40.0 T, chi = 100.0
-                (no_SOC, no_t2_t3, no_t_inter, no_V_CoTa, no_J_Co,
+                (no_SOC, no_t2_t3, no_t_inter, with_V_CoTa, no_J_Co,
                  no_Co_block, weak_J_CoTa, no_J_CoTa)
 
 Computes per (theta, phi) with ZERO extra diagonalizations:
@@ -53,13 +56,13 @@ BASE_PARAMS = {
     "t_Ta_intra": 0.7,
     "t2_Ta_intra": 0.05 * 0.7,     # 0.035 eV
     "t3_Ta_intra": 0.15 * 0.7,     # 0.105 eV
-    "t_Ta_inter": 0.15,
+    "t_Ta_inter": 0.065,           # CANONICAL bare Ta-Ta hopping (pristine 2H-TaS2; Luo et al., Nano Lett. 26, 1011 (2026))
     "lambda_soc": 0.2,
     "mu_Ta": 2.5 * 0.7,            # 1.75 eV
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": 0.1 * 0.7,           # 0.070 eV
+    "V_CoTa": 0.0,                 # CANONICAL: no Co-Ta hybridization (0.070 eV only in "with_V_CoTa")
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 
@@ -69,7 +72,7 @@ ABLATION_OVERRIDES = {
     "no_SOC":      {"lambda_soc": 0.0},
     "no_t2_t3":    {"t2_Ta_intra": 0.0, "t3_Ta_intra": 0.0},
     "no_t_inter":  {"t_Ta_inter": 0.0},
-    "no_V_CoTa":   {"V_CoTa": 0.0},
+    "with_V_CoTa": {"V_CoTa": 0.1 * 0.7},                     # adds Co-Ta hybridization back (0.070 eV)
     "no_J_Co":     {"J_Co": 0.0},  # J_CoTa stays 0.280 eV!
     "no_Co_block": {"t_Co": 0.0, "J_Co": 0.0, "V_CoTa": 0.0},  # Pure Ta + classical Co Kondo background
     "weak_J_CoTa": {"J_CoTa": 1.0 * (0.04 * 0.7)},             # J_mult = 1 (0.028 eV)
@@ -97,7 +100,7 @@ ALL_TASKS = [
     ("no_SOC",      40.0, 100.0),
     ("no_t2_t3",    40.0, 100.0),
     ("no_t_inter",  40.0, 100.0),
-    ("no_V_CoTa",   40.0, 100.0),
+    ("with_V_CoTa", 40.0, 100.0),
     ("no_J_Co",     40.0, 100.0),
     ("no_Co_block", 40.0, 100.0),
     ("weak_J_CoTa", 40.0, 100.0),
@@ -121,7 +124,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path("/home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results_correct_t_inter")
+out_root = Path("/home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results_tperp0.065_V0")
 out_dir = out_root / f"Job1_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

@@ -54,7 +54,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = 0.1 * t_Ta_intra
+V_CoTa = 0.0  # CANONICAL (Dec 2026): no Co-Ta hybridization (was 0.1 * t_Ta_intra)
 
 # --- Transport, Field, Saturation & Angle Convention Parameters ---
 eta_0 = 0.015
@@ -106,7 +106,8 @@ assigned_J, assigned_h, assigned_chi, chunk_idx = all_array_tasks[task_id - 1]
 
 out_dirs = {}
 for cfg in config_types:
-    d = Path(f"no_sat_Under90_JointModel_Transport_T0_Canted_{cfg}_eta{eta_0}_h{assigned_h}")
+    # Canonical runs go into their own parent folder; subfolder names still match the plotter regex.
+    d = Path("zfAMR_results_tperp0.065_V0") / f"no_sat_Under90_JointModel_Transport_T0_Canted_{cfg}_eta{eta_0}_h{assigned_h}"
     d.mkdir(parents=True, exist_ok=True)
     out_dirs[cfg] = d
 
