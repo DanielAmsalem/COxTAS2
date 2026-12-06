@@ -3,6 +3,7 @@
 ##################################################################################################
 ### JOB 3: Finite Out-of-Plane Field (h_z) Vector Spin-ARPES Across All 9 Ablations (t_perp=0.15)
 ### Total Cluster Usage: 9 array tasks * 5 CPUs = 45 CPUs (<= 300 CPUs), ~3-4 min wall time
+### Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of the 32 GB requested per task
 ##################################################################################################
 
 #SBATCH --partition=cpu

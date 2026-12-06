@@ -4,7 +4,8 @@
 ### JOB 4: t_perp scan of the CANONICAL model (V_CoTa = 0) at h = 40 T, chi = 100
 ###        11 values = 5 Gauss-Legendre kz nodes for t_perp(kz=0) = 0.15 + {0, .03, .065, .08, .12, .15}
 ### Peak CPU Usage: 11 tasks * 17 CPUs = 187 CPUs (<= 300 CPUs). Submit AFTER Job 1 has finished
-### (Job 1 alone uses 238 CPUs).  Wall time per task ~ the same as one Job 1 task.
+### (Job 1 alone uses 238 CPUs); submit_pipeline.sh chains it.  Wall time per task ~ one Job 1 task.
+### Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of the 60 GB requested per task
 ##################################################################################################
 
 #SBATCH --partition=cpu

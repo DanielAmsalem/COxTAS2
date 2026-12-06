@@ -3,6 +3,7 @@
 ##################################################################################################
 ### JOB 1: Spin-Polarization AMR (h=11,40T; chi=1,10,100) + 8 Hamiltonian Term Ablations
 ### Peak CPU Usage: 14 tasks * 17 CPUs = 238 CPUs (<= 300 CPUs), ~8-10 min total wall time
+### Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of the 60 GB requested per task
 ##################################################################################################
 
 #SBATCH --partition=cpu

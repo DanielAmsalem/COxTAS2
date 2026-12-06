@@ -10,7 +10,7 @@
 
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=8G
+#SBATCH --mem=20G
 #SBATCH --mail-user=amsalda@post.bgu.ac.il
 #SBATCH --mail-type=END
 #SBATCH --chdir=/home/amsalda/Co3rd_Ta_S2

@@ -142,8 +142,17 @@ CO_UP_TRIANGLES = np.array([
 
 TA_A_INDICES = np.arange(0, N_Ta_sites, 2, dtype=int)
 TA_B_INDICES = np.arange(1, N_Ta_sites, 2, dtype=int)
-TA_ROWS = np.concatenate([np.arange(N_Ta_sites), N_sites + np.arange(N_Ta_sites)])
-CO_ROWS = np.concatenate([np.arange(N_Ta_sites, N_sites), N_sites + np.arange(N_Ta_sites, N_sites)])
+TA_SLICES = (slice(0, N_Ta_sites), slice(N_sites, N_sites + N_Ta_sites))
+CO_SLICES = (slice(N_Ta_sites, N_sites), slice(N_sites + N_Ta_sites, 2 * N_sites))
+
+
+def band_filling(evecs, evals, row_slices, n_norm):
+    """T=0 electrons per site on the given rows (slices are views: no large copies)."""
+    w = np.zeros(evecs.shape[1])
+    for sl in row_slices:
+        blk = evecs[sl, :]
+        w += np.sum(blk.real ** 2 + blk.imag ** 2, axis=0)
+    return float(np.sum(w[evals < 0.0]) / n_norm)
 
 
 def get_ta_index(n1, n2, sub):
@@ -442,8 +451,8 @@ def compute_kubo_and_spin_zero_T(evals, evecs, Vx, Vy, eta, A_sys):
         "dos_Ta_EF": dos_EF * w_ta_tot,
         "dos_Co_EF": dos_EF * w_co_tot,
         # T=0 band filling (electrons per site, both spins): tracks Lifshitz transitions vs t_perp
-        "n_Ta_per_site": float(np.sum(np.sum(np.abs(evecs[TA_ROWS, :]) ** 2, axis=0)[evals < 0.0]) / N_Ta_sites),
-        "n_Co_per_site": float(np.sum(np.sum(np.abs(evecs[CO_ROWS, :]) ** 2, axis=0)[evals < 0.0]) / N_Co_sites),
+        "n_Ta_per_site": band_filling(evecs, evals, TA_SLICES, N_Ta_sites),
+        "n_Co_per_site": band_filling(evecs, evals, CO_SLICES, N_Co_sites),
         # Uniform (net) Fermi-level electron polarization in [-1, 1]
         "el_net_Sx": float(np.sum(s_j_x)),
         "el_net_Sy": float(np.sum(s_j_y)),

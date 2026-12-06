@@ -10,7 +10,8 @@
 
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=8G
+# Memory: same figure types as plot_job2_ARPES (peaks above 6 GB); 32 GB leaves ample headroom
+#SBATCH --mem=32G
 #SBATCH --mail-user=amsalda@post.bgu.ac.il
 #SBATCH --mail-type=END
 #SBATCH --chdir=/home/amsalda/Co3rd_Ta_S2
