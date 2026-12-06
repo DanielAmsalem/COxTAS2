@@ -19,9 +19,10 @@ import matplotlib.gridspec as gridspec
 from scipy.linalg import eigh
 import concurrent.futures
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 # --- Setup Output Directory ---
-output_dir = Path("JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_tperp0.065_V0")  # CANONICAL
+output_dir = Path(f"JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_{TAG}")  # canonical (canonical_params.py)
 output_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -37,7 +38,7 @@ N_states = 2 * N_sites
 t_Ta_intra = 0.7
 t2_Ta_intra = 0.05 * t_Ta_intra
 t3_Ta_intra = 0.15 * t_Ta_intra
-t_Ta_inter = 0.065  # CANONICAL bare Ta-Ta hopping (pristine 2H-TaS2)
+t_Ta_inter = T_PERP  # canonical bare Ta-Ta hopping (canonical_params.py)
 lambda_soc = 0.2
 mu_Ta = 2.5 * t_Ta_intra
 
@@ -47,7 +48,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = 0.0  # CANONICAL: no Co-Ta hybridization (was 0.1 * t_Ta_intra)
+V_CoTa = V_COTA  # canonical (canonical_params.py; provisional 0.07 = 0.1 * t_Ta_intra until Job 5)
 J_CoTa = 10 * J_Co
 
 # --- ARPES Grid & Resolution Parameters ---

@@ -11,15 +11,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
-ROOT_DIR = Path("/home/amsalda/Co3rd_Ta_S2/job2_ARPES_ablation_results_tperp0.065_V0")
+ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/job2_ARPES_ablation_results_{TAG}")
 
 ABLATION_ORDER = [
-    ("full",        r"Canonical Model ($V_{\mathrm{CoTa}}=0$, $t_\perp=0.065$)"),
+    ("full",        rf"Canonical Model ($V_{{\mathrm{{CoTa}}}}={V_COTA:g}$, $t_\perp={T_PERP:g}$)"),
     ("no_SOC",      r"No Ising SOC ($\lambda_{\mathrm{soc}} = 0$)"),
     ("no_t2_t3",    r"No NNN/NNNN ($t_2 = t_3 = 0$)"),
     ("no_t_inter",  r"No Bilayer Hop ($t_\perp = 0$)"),
-    ("with_V_CoTa", r"Add Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0.07$)"),
+    ("no_V_CoTa",   r"No Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0$)"),
     ("no_J_Co",     r"No Co Kondo ($J_{\mathrm{Co}} = 0$, $J_{\mathrm{CoTa}}$ kept)"),
     ("no_Co_block", r"Pure Ta + Kondo ($t_{\mathrm{Co}}=J_{\mathrm{Co}}=V_{\mathrm{CoTa}}=0$)"),
     ("weak_J_CoTa", r"Weak Kondo ($J_{\mathrm{CoTa}} = 1\,J_{\mathrm{Co}}$)"),

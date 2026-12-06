@@ -5,6 +5,7 @@ import json
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 from collections import defaultdict
 
 # --- Default Parameters ---
@@ -16,8 +17,8 @@ folder_pattern = re.compile(
     r"^no_sat_Under90_JointModel_Transport_T0_Canted_(symmetric_3Q|broken_3Q)_eta(\d+(?:\.\d+)?)_h(\d+(?:\.\d+)?)$"
 )
 #zfAMR_FC_results/theta_correct_no_sat
-# CANONICAL main.py output (pre-switch runs: zfAMR_FC_results/theta_correct_no_sat_under90)
-base_dir = Path("/home/amsalda/Co3rd_Ta_S2/zfAMR_results_tperp0.065_V0")
+# canonical main.py output (pre-switch runs: zfAMR_FC_results/theta_correct_no_sat_under90)
+base_dir = Path(f"/home/amsalda/Co3rd_Ta_S2/zfAMR_results_{TAG}")
 matched_dirs = []
 
 for item in sorted(base_dir.iterdir()):

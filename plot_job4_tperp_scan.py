@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Job 4 plotter: t_perp scan of the canonical model (V_CoTa = 0, h = 40 T, chi = 100)
+Job 4 plotter: t_perp scan of the canonical model (canonical V_CoTa, h = 40 T, chi = 100)
 and the kz-resolved (Gauss-Legendre) transport average with t_perp(kz=0) = 0.15 eV.
 
 Reads   <ROOT>/Job4_tperp*/results_Job4_*_phi*.json   (ROOT defaults to the cluster path below;
@@ -20,13 +20,14 @@ import sys
 import csv
 import json
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V0")
+ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(f"/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V{V_COTA:g}")
 REF_TPERP = 0.065          # canonical bare t_perp
 UNIFORM_TPERP = 0.15       # measured kz = 0 value, used uniformly (for comparison only)
 PHIS = (0.0, 90.0)
@@ -88,6 +89,7 @@ def main():
     plot_dir = ROOT_DIR / "plots"
     plot_dir.mkdir(parents=True, exist_ok=True)
     md0 = data[tps[0]]["meta"]
+    v_cota = float(md0["active_params"]["V_CoTa"])
     gl_nodes = [round(float(t), 6) for t in md0.get("kz_gl_nodes", [])]
     gl_weights = [float(w) for w in md0.get("kz_gl_weights", [])]
     ref_ok = REF_TPERP in tps
@@ -112,7 +114,7 @@ def main():
         ax.grid(alpha=0.3)
     axes[0].set_ylabel(r"AMR$_{xx}$ (%)")
     axes[1].legend(fontsize=8, ncol=2, loc="upper right")
-    fig.suptitle(r"Job 4: zfAMR vs. interlayer hopping $t_\perp$ (canonical model, $V_{\mathrm{CoTa}}=0$, $h_0=40$ T, $\chi=100$)",
+    fig.suptitle(rf"Job 4: zfAMR vs. interlayer hopping $t_\perp$ ($V_{{\mathrm{{CoTa}}}}={v_cota:g}$ eV, $h_0=40$ T, $\chi=100$)",
                  fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     plt.savefig(plot_dir / "Job4_AMR_vs_tperp.pdf", dpi=300)

@@ -23,6 +23,7 @@ import json
 import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 from collections import defaultdict
 
 try:
@@ -86,7 +87,7 @@ def resolve_base_dir():
         raise FileNotFoundError(f"CLI path does not exist: {p}")
 
     candidates = [
-        Path("/home/amsalda/Co3rd_Ta_S2/zfAMR_results_tperp0.065_V0"),  # CANONICAL main.py output
+        Path(f"/home/amsalda/Co3rd_Ta_S2/zfAMR_results_{TAG}"),  # canonical main.py output
         Path("/home/amsalda/Co3rd_Ta_S2/zfAMR_FC_results/theta_correct_no_sat_under90"),
         Path("/Co3rd_Ta_S2/zfAMR_FC_results/theta_correct_no_sat_under90"),
         Path("."),

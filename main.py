@@ -23,6 +23,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get('SLURM_CPUS_PER_TASK', 16))
 # Hard-cap workers to 15 to prevent 60GB OOM crashes (15 active workers * ~3GB = ~45GB)
@@ -44,7 +45,7 @@ A_sys = N_cells * (np.sqrt(3.0) / 2.0) * a ** 2
 t_Ta_intra = 0.7
 t2_Ta_intra = 0.05 * t_Ta_intra
 t3_Ta_intra = 0.15 * t_Ta_intra
-t_Ta_inter = 0.065
+t_Ta_inter = T_PERP  # canonical (canonical_params.py)
 lambda_soc = 0.2
 mu_Ta = 2.5 * t_Ta_intra
 
@@ -54,7 +55,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = 0.0  # CANONICAL (Dec 2026): no Co-Ta hybridization (was 0.1 * t_Ta_intra)
+V_CoTa = V_COTA  # canonical (canonical_params.py; provisional 0.07 = 0.1 * t_Ta_intra until Job 5)
 
 # --- Transport, Field, Saturation & Angle Convention Parameters ---
 eta_0 = 0.015
@@ -107,7 +108,7 @@ assigned_J, assigned_h, assigned_chi, chunk_idx = all_array_tasks[task_id - 1]
 out_dirs = {}
 for cfg in config_types:
     # Canonical runs go into their own parent folder; subfolder names still match the plotter regex.
-    d = Path("zfAMR_results_tperp0.065_V0") / f"no_sat_Under90_JointModel_Transport_T0_Canted_{cfg}_eta{eta_0}_h{assigned_h}"
+    d = Path(f"zfAMR_results_{TAG}") / f"no_sat_Under90_JointModel_Transport_T0_Canted_{cfg}_eta{eta_0}_h{assigned_h}"
     d.mkdir(parents=True, exist_ok=True)
     out_dirs[cfg] = d
 

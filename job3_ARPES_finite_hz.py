@@ -6,9 +6,9 @@ import concurrent.futures
 
 """
 JOB 3: FINITE OUT-OF-PLANE FIELD (h_z) VECTOR SPIN-ARPES ACROSS ALL 9 ABLATIONS
-- CANONICAL BASELINE (Dec 2026): V_CoTa = 0 and bare t_Ta_inter = 0.065 eV. Variant 'full' is the
-  canonical model; 'with_V_CoTa' adds V_CoTa = 0.07 eV back. Earlier runs used t_Ta_inter = 0.15,
-  V_CoTa = 0.07 (see README.md, section 4).
+- CANONICAL BASELINE: t_Ta_inter and V_CoTa come from canonical_params.py (bare t_perp = 0.065 eV;
+  V_CoTa provisional 0.07 eV until Job 5 fixes it; env V_COTA overrides). 'full' = canonical model,
+  'no_V_CoTa' switches the Co-Ta hybridization off. Output folders carry both values (TAG).
 - Includes BOTH out-of-plane Co spin canting (S'_z = S_{0,z} + chi * h_z, normalized)
   AND bare electronic out-of-plane Zeeman: H_Zeeman = +0.5 * g * mu_B * B_z * sigma_z.
 - 9 SLURM Array Tasks (1 per ablation variant) * 5 CPUs/task = 45 CPUs total (<= 300 CPUs).
@@ -17,7 +17,7 @@ JOB 3: FINITE OUT-OF-PLANE FIELD (h_z) VECTOR SPIN-ARPES ACROSS ALL 9 ABLATIONS
     2. hz_p11  : h_z = +11.0 T (experimental high field)
     3. hz_p40  : h_z = +40.0 T (strong positive z-field)
     4. hz_m40  : h_z = -40.0 T (strong negative z-field; tests chiral +hz vs -hz asymmetry)
-- Saves compact .npz files to /home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_tperp0.065_V0/.
+- Saves compact .npz files to /home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_<TAG>/.
 """
 
 # --- Setup SLURM Thread Allocation BEFORE NUMPY ---
@@ -28,6 +28,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 5))
 num_workers = min(max(int(total_cpus - 1), 1), 4)
@@ -49,18 +50,18 @@ d_Ta_A = np.array([0.0, 0.0])
 d_Ta_B = np.array([0.5 * a, a / (2.0 * np.sqrt(3.0))])
 d_Co = np.array([0.0, a / np.sqrt(3.0)])
 
-# --- Baseline Electronic Constants (CANONICAL: V_CoTa = 0, bare t_Ta_inter = 0.065) ---
+# --- Baseline Electronic Constants (canonical t_perp / V_CoTa from canonical_params.py) ---
 BASE_PARAMS = {
     "t_Ta_intra": 0.7,
     "t2_Ta_intra": 0.05 * 0.7,     # 0.035 eV
     "t3_Ta_intra": 0.15 * 0.7,     # 0.105 eV
-    "t_Ta_inter": 0.065,           # CANONICAL bare Ta-Ta hopping (pristine 2H-TaS2; Luo et al., Nano Lett. 26, 1011 (2026))
+    "t_Ta_inter": T_PERP,          # canonical bare Ta-Ta hopping (canonical_params.py; 0.065 eV)
     "lambda_soc": 0.2,
     "mu_Ta": 2.5 * 0.7,            # 1.75 eV
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": 0.0,                 # CANONICAL: no Co-Ta hybridization (0.070 eV only in "with_V_CoTa")
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV
 }
 
@@ -70,7 +71,7 @@ ABLATION_LIST = [
     ("no_SOC",      {"lambda_soc": 0.0}),
     ("no_t2_t3",    {"t2_Ta_intra": 0.0, "t3_Ta_intra": 0.0}),
     ("no_t_inter",  {"t_Ta_inter": 0.0}),
-    ("with_V_CoTa", {"V_CoTa": 0.1 * 0.7}),
+    ("no_V_CoTa",   {"V_CoTa": 0.0}),
     ("no_J_Co",     {"J_Co": 0.0}),
     ("no_Co_block", {"t_Co": 0.0, "J_Co": 0.0, "V_CoTa": 0.0}),
     ("weak_J_CoTa", {"J_CoTa": 1.0 * (0.04 * 0.7)}),
@@ -110,7 +111,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path("/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_tperp0.065_V0")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_{TAG}")
 out_dir = out_root / f"Job3_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

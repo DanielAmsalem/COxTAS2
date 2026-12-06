@@ -25,6 +25,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 17))
 # Hard-cap workers to 15 to stay safely below 60GB RAM (15 * ~3GB = ~45GB)
@@ -46,7 +47,7 @@ A_sys = N_cells * (np.sqrt(3.0) / 2.0) * a ** 2
 t_Ta_intra = 0.7
 t2_Ta_intra = 0.05 * t_Ta_intra
 t3_Ta_intra = 0.15 * t_Ta_intra
-t_Ta_inter = 0.065
+t_Ta_inter = T_PERP  # canonical (canonical_params.py)
 lambda_soc = 0.2
 mu_Ta = 2.5 * t_Ta_intra
 
@@ -56,7 +57,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = 0.0  # CANONICAL (Dec 2026): no Co-Ta hybridization (was 0.1 * t_Ta_intra)
+V_CoTa = V_COTA  # canonical (canonical_params.py; provisional 0.07 = 0.1 * t_Ta_intra until Job 5)
 
 # --- Transport, Field & Sweep Parameters ---
 eta_0 = 0.015
@@ -107,7 +108,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 
 # Dedicated parent folder so existing zfAMR_FC_results are never overwritten,
 # while subfolder names match plot_peaks.py / plot_zfAMR.py regex verbatim.
-base_out_root = Path("chi_sweep_results_tperp0.065_V0")  # CANONICAL runs
+base_out_root = Path(f"chi_sweep_results_{TAG}")  # canonical runs
 out_dir = base_out_root / f"no_sat_Under90_JointModel_Transport_T0_Canted_{assigned_cfg}_eta{eta_0}_h{assigned_h}"
 out_dir.mkdir(parents=True, exist_ok=True)
 

@@ -7,7 +7,8 @@ import json
 
 """
 JOB 4: t_perp SCAN OF THE CANONICAL MODEL + kz-QUADRATURE NODES (T=0 zfAMR, NO ZEEMAN, NO RASHBA)
-Canonical model (V_CoTa = 0, all other BASE_PARAMS as in Job 1) at the flagship canting point
+Canonical model (V_CoTa and all other BASE_PARAMS from canonical_params.py, as in Job 1) at the
+flagship canting point (V_CoTa provisional 0.07 eV until Job 5 fixes it; output folder carries the value).
 h = 40 T, chi = 100, scanning the Ta interlayer hopping t_Ta_inter. One SLURM array task per value.
 
 Purpose
@@ -25,7 +26,7 @@ Tasks: 11 = 5 Gauss-Legendre nodes + {0, 0.03, 0.065, 0.08, 0.12, 0.15}.
 11 tasks * 17 CPUs = 187 CPUs (<= 300). Do not run concurrently with Job 1 (238 CPUs).
 
 Output per task (same JSON schema as Job 1, plus n_Ta_per_site / n_Co_per_site per theta):
-  /home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V0/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/
+  /home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V<V_CoTa>/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/
 """
 
 # --- Setup SLURM Worker and Thread Allocation BEFORE NUMPY ---
@@ -36,6 +37,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 17))
 # Hard-cap workers to 15 to prevent 60GB OOM crashes (15 * ~3GB = ~45GB)
@@ -58,13 +60,13 @@ BASE_PARAMS = {
     "t_Ta_intra": 0.7,
     "t2_Ta_intra": 0.05 * 0.7,     # 0.035 eV
     "t3_Ta_intra": 0.15 * 0.7,     # 0.105 eV
-    "t_Ta_inter": 0.065,           # CANONICAL bare Ta-Ta hopping (pristine 2H-TaS2; Luo et al., Nano Lett. 26, 1011 (2026))
+    "t_Ta_inter": T_PERP,          # canonical bare Ta-Ta hopping (canonical_params.py; 0.065 eV)
     "lambda_soc": 0.2,
     "mu_Ta": 2.5 * 0.7,            # 1.75 eV
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": 0.0,                 # CANONICAL: no Co-Ta hybridization (0.070 eV only in "with_V_CoTa")
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 
@@ -106,7 +108,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path("/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V0")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V{V_COTA:g}")
 out_dir = out_root / f"Job4_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

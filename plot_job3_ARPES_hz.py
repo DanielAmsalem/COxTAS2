@@ -11,15 +11,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from pathlib import Path
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
-ROOT_DIR = Path("/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_tperp0.065_V0")
+ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_{TAG}")
 
 ABLATION_ORDER = [
-    ("full",        r"Canonical Model ($V_{\mathrm{CoTa}}=0$, $t_\perp=0.065$)"),
+    ("full",        rf"Canonical Model ($V_{{\mathrm{{CoTa}}}}={V_COTA:g}$, $t_\perp={T_PERP:g}$)"),
     ("no_SOC",      r"No Ising SOC ($\lambda_{\mathrm{soc}} = 0$)"),
     ("no_t2_t3",    r"No NNN/NNNN ($t_2 = t_3 = 0$)"),
     ("no_t_inter",  r"No Bilayer Hop ($t_\perp = 0$)"),
-    ("with_V_CoTa", r"Add Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0.07$)"),
+    ("no_V_CoTa",   r"No Co-Ta Hyb ($V_{\mathrm{CoTa}} = 0$)"),
     ("no_J_Co",     r"No Co Kondo ($J_{\mathrm{Co}} = 0$, $J_{\mathrm{CoTa}}$ kept)"),
     ("no_Co_block", r"Pure Ta + Kondo ($t_{\mathrm{Co}}=J_{\mathrm{Co}}=V_{\mathrm{CoTa}}=0$)"),
     ("weak_J_CoTa", r"Weak Kondo ($J_{\mathrm{CoTa}} = 1\,J_{\mathrm{Co}}$)"),
@@ -274,7 +275,7 @@ def plot_ablation_1d_double_vhs_master(save_path):
             axes[8, c_idx].set_xticklabels(tlabels, fontsize=10, fontweight="bold")
 
     fig.suptitle(
-        "Job 3 Master Ablation Comparison (canonical: $t_\\perp=0.065$, $V_{\\mathrm{CoTa}}=0$): 1D Double-vHs Cuts at $h_z=0$ T (Cols 1-3) vs. $h_z=+40$ T (Cols 4-6)",
+        "Job 3 Master Ablation Comparison (canonical model): 1D Double-vHs Cuts at $h_z=0$ T (Cols 1-3) vs. $h_z=+40$ T (Cols 4-6)",
         fontsize=14, fontweight="bold"
     )
     plt.tight_layout(rect=[0, 0, 1, 0.97])
@@ -357,7 +358,7 @@ def main():
         print(f"Plotting Job 3 (h_z) variant: {var_key}", flush=True)
         plot_2d_vector_spin_for_variant(dir_2d / f"2D_VecSpin_hz_{var_key}.pdf", var_key, var_title)
 
-        target_snaps = SNAP_ORDER if var_key in ("full", "with_V_CoTa") else [SNAP_ORDER[0], SNAP_ORDER[2], SNAP_ORDER[3]]
+        target_snaps = SNAP_ORDER if var_key in ("full", "no_V_CoTa") else [SNAP_ORDER[0], SNAP_ORDER[2], SNAP_ORDER[3]]
         for stag, slbl in SNAP_ORDER:
             d = load_npz(var_key, stag)
             if d is None:
@@ -386,8 +387,8 @@ def main():
     plot_ablation_2d_grid(dir_sum / "Ablation_2D_FS_Grid_hz_p40.pdf", "hz_p40", SNAP_ORDER[2][1])
     plot_ablation_2d_grid(dir_sum / "Ablation_2D_FS_Grid_hz_m40.pdf", "hz_m40", SNAP_ORDER[3][1])
     plot_ablation_1d_double_vhs_master(dir_sum / "Ablation_1D_DoubleVHS_Grid_hz0_vs_p40.pdf")
-    plot_bridge_hz_evolution(dir_sum / "Bridge_FullModel_hz_Evolution.pdf", "full", "Canonical Model, $t_\\perp=0.065$, $V_{\\mathrm{CoTa}}=0$")
-    plot_bridge_hz_evolution(dir_sum / "Bridge_withVcota_hz_Evolution.pdf", "with_V_CoTa", "With $V_{\\mathrm{CoTa}}=0.07$, $t_\\perp=0.065$")
+    plot_bridge_hz_evolution(dir_sum / "Bridge_FullModel_hz_Evolution.pdf", "full", f"Canonical Model ({TAG})")
+    plot_bridge_hz_evolution(dir_sum / "Bridge_noVcota_hz_Evolution.pdf", "no_V_CoTa", "No $V_{\\mathrm{CoTa}}$ (otherwise canonical)")
 
     if summary_csv_rows:
         csv_path = dir_sum / "job3_ARPES_hz_spin_summary.csv"
