@@ -60,18 +60,21 @@ ARPES features are essentially insensitive to $J_\text{CoTa}$ and $t_\perp$; the
 * Out-of-plane canting (Job 3): $S'_z=S_{0,z}+\chi h_z$, normalized.
 * Bare electronic Zeeman: **off** in transport (zfAMR is measured at B = 0); **on** in the ARPES jobs.
 
-### 2.4 Canonical parameter choice (decided December 2026; code not yet switched)
+### 2.4 Canonical parameter choice (decided and applied December 2026)
 * **`V_CoTa = 0`** is the canonical model. It is not needed for the ARPES or AMR signatures and it distorts the
-  Star-of-David Fermi surface. Runs labelled `full` below use `V_CoTa = 0.07`.
-  The canonical point exists so far as the `no_V_CoTa` ablation.
+  Star-of-David Fermi surface. In the pre-switch results folders (§4) `full` means `V_CoTa = 0.07`,
+  and the canonical point is their `no_V_CoTa` ablation.
 * **$t_\perp$ = 0.065 eV** is the canonical *bare* Ta–Ta hopping. This is the pristine 2H-TaS$_2$ value
   (Luo et al., Nano Lett. 26, 1011 (2026)). The same paper measures 150 meV in Co$_{0.33}$TaS$_2$ at $k_z=0$
   around $M_0$, attributed to Co-mediated hopping, with the splitting vanishing at $k_z=\pi/c$. The plan is to include
   that measured value through a $k_z$-resolved transport average ($t_\perp^\text{eff}=t_\perp(0)\lvert\cos(k_zc/2)\rvert$),
   not as the bare hopping.
-* The scripts **as committed here** still have `t_Ta_inter = 0.15`, `V_CoTa = 0.07` in `job1/2/3` and in
-  `KMKtag_AND_ARPES_hightenedkondo.py`, and `t_Ta_inter = 0.065`, `V_CoTa = 0.07` in `main.py` and `chi_sweep.py`.
-  They are committed exactly as they produced the results listed in §4.
+* **Applied in code (commits after tag `snapshot-2026-12-06`):** `job1/2/3`, `KMKtag_AND_ARPES_hightenedkondo.py`,
+  `main.py` and `chi_sweep.py` use `t_Ta_inter = 0.065`, `V_CoTa = 0` and write to new `*_tperp0.065_V0` folders,
+  so no earlier result is overwritten. In the ablation sets the key `full` is the canonical baseline and
+  `no_V_CoTa` is replaced by `with_V_CoTa` (adds V = 0.07 back). The pre-switch code is at tag `snapshot-2026-12-06`;
+  `main_good_results_pre9_11.py` and `KMKtag_…_withVcota.py` are historical and were not switched.
+* The measured-value check is **Job 4** (`job4_tperp_scan.py`, §3.1).
 
 ### 2.5 Observables
 * **Transport:** velocity operators are built together with $H$; Lorentzian-weighted Kubo at $E_F=0$ gives
@@ -87,26 +90,28 @@ ARPES features are essentially insensitive to $J_\text{CoTa}$ and $t_\perp$; the
 
 | Script | What it computes | Key settings as committed | Output (on cluster) | SLURM | Plotter |
 |---|---|---|---|---|---|
-| `job1_ablation_spin.py` | **Job 1**: T=0 zfAMR + spin response; 14 tasks = `full` at h ∈ {11, 40} T × χ ∈ {1, 10, 100} plus 8 ablations at h=40, χ=100; φ = 0…90° in 15° steps | t⊥=0.15, V=0.07, Zeeman off, Rashba 0, broken_3Q | `job1_ablation_spin_results_correct_t_inter/Job1_<variant>_broken_3Q_eta0.015_h<h>_chi<chi>/results_*_phi<phi>.json` + `parameters.txt` | `job1_ablation_spin.sbatch` (14 × 17 CPUs) | `plot_job1.py` |
-| `job2_ARPES_finite_h.py` | **Job 2**: vector spin-ARPES for the 9 ablations at h0_ref, 40 T/θ=0° (trough), 42° (ripple R2), 130° (main peak); χ=100 | t⊥=0.15, V=0.07, in-plane Zeeman on | `job2_ARPES_ablation_results_correct_t_inter/Job2_<variant>/*.npz` | `job2_ARPES_finite_h.sbatch` (9 × 5) | `plot_job2_ARPES.py` |
-| `job3_ARPES_finite_hz.py` | **Job 3**: vector spin-ARPES for the 9 ablations at $h_z$ = 0, +11, +40, −40 T; χ=100 | t⊥=0.15, V=0.07, $\sigma_z$ Zeeman on | `job3_ARPES_finite_hz_results/Job3_<variant>/*.npz` | `job3_ARPES_finite_hz.sbatch` (9 × 5) | `plot_job3_ARPES_hz.py` |
-| `KMKtag_AND_ARPES_hightenedkondo.py` | Zero-field ARPES for 3Q (tetrahedral), 1Q (stripe) and 120° textures: dashboards + `Summary_DoubleVHS_3Q_1Q_2Q_*.pdf` | t⊥=0.15, V=0.07. **Output dir, V and t⊥ were edited by hand between runs** (§4) | `JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_t_inter0_15_yesVcota/` | – | built in |
+| `job1_ablation_spin.py` | **Job 1**: T=0 zfAMR + spin response; 14 tasks = `full` (canonical) at h ∈ {11, 40} T × χ ∈ {1, 10, 100} plus 8 ablations at h=40, χ=100 (no_SOC, no_t2_t3, no_t_inter, **with_V_CoTa**, no_J_Co, no_Co_block, weak_J_CoTa, no_J_CoTa); φ = 0…90° in 15° steps | **t⊥=0.065, V=0**, Zeeman off, Rashba 0, broken_3Q | `job1_ablation_spin_results_tperp0.065_V0/Job1_<variant>_broken_3Q_eta0.015_h<h>_chi<chi>/results_*_phi<phi>.json` + `parameters.txt` | `job1_ablation_spin.sbatch` (14 × 17 CPUs) | `plot_job1.py` |
+| `job2_ARPES_finite_h.py` | **Job 2**: vector spin-ARPES for the 9 variants (as Job 1) at h0_ref, 40 T/θ=0° (trough), 42° (ripple R2), 130° (main peak); χ=100 | **t⊥=0.065, V=0**, in-plane Zeeman on | `job2_ARPES_ablation_results_tperp0.065_V0/Job2_<variant>/*.npz` | `job2_ARPES_finite_h.sbatch` (9 × 5) | `plot_job2_ARPES.py` |
+| `job3_ARPES_finite_hz.py` | **Job 3**: vector spin-ARPES for the 9 variants at $h_z$ = 0, +11, +40, −40 T; χ=100 | **t⊥=0.065, V=0**, $\sigma_z$ Zeeman on | `job3_ARPES_finite_hz_results_tperp0.065_V0/Job3_<variant>/*.npz` | `job3_ARPES_finite_hz.sbatch` (9 × 5) | `plot_job3_ARPES_hz.py` |
+| `job4_tperp_scan.py` | **Job 4**: t⊥ scan of the canonical model at h=40 T, χ=100. 11 values = the 5 Gauss–Legendre $k_z$ nodes for t⊥(k_z=0)=0.15 (0.0110, 0.0532, 0.1061, 0.1403, 0.1496) + {0, 0.03, 0.065, 0.08, 0.12, 0.15}. Generated from Job 1 (same Hamiltonian, solver and JSON schema) plus per-θ band filling `n_Ta_per_site`, `n_Co_per_site` | V=0, Zeeman off | `job4_tperp_scan_results_V0/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job4_*_phi<phi>.json` | `job4_tperp_scan.sbatch` (11 × 17 CPUs) | `plot_job4_tperp_scan.py` |
+| `KMKtag_AND_ARPES_hightenedkondo.py` | Zero-field ARPES for 3Q (tetrahedral), 1Q (stripe) and 120° textures: dashboards + `Summary_DoubleVHS_3Q_1Q_2Q_*.pdf` | **t⊥=0.065, V=0** (before the switch, output dir, V and t⊥ were edited by hand between runs; §4) | `JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_tperp0.065_V0/` | – | built in |
 | `KMKtag_AND_ARPES_hightenedkondo_withVcota.py` | Older version of the above (3Q vs 1Q only) | t⊥=0.065, V=0.07 | `JointModel_…_Superlattice_rotated/` | – | built in |
-| `main.py` | T=0 canted-3Q zfAMR + Hall (AHE/PHE split), 72 tasks: h ∈ {11, 30, 40, 50} × χ ∈ {1, 10, 100} × 6 θ-chunks; φ = 0…90° | t⊥=0.065, V=0.07, $J_\text{CoTa}$=10 $J_\text{Co}$, broken_3Q, `p_sat=None` (no saturation) | `no_sat_Under90_JointModel_Transport_T0_Canted_broken_3Q_eta0.015_h<h>/` (relative to cwd; later moved into `zfAMR_FC_results/theta_correct_no_sat_under90/`) | (sbatch not in repo) | `plot_zfAMR.py`, `plot_peaks.py` |
+| `main.py` | T=0 canted-3Q zfAMR + Hall (AHE/PHE split), 72 tasks: h ∈ {11, 30, 40, 50} × χ ∈ {1, 10, 100} × 6 θ-chunks; φ = 0…90° | **t⊥=0.065, V=0**, $J_\text{CoTa}$=10 $J_\text{Co}$, broken_3Q, `p_sat=None` (no saturation) | `zfAMR_results_tperp0.065_V0/no_sat_Under90_JointModel_Transport_T0_Canted_broken_3Q_eta0.015_h<h>/` (relative to cwd). Pre-switch runs: `zfAMR_FC_results/theta_correct_no_sat_under90/` | (sbatch not in repo) | `plot_zfAMR.py`, `plot_peaks.py` |
 | `main_good_results_pre9_11.py` | Earlier version of `main.py`, kept as the provenance anchor of the original zfAMR results; runs broken_3Q **and** symmetric_3Q; φ ∈ {0, 90, 120, 180, 240, 270} | t⊥=0.065, V=0.07 | `JointModel_Transport_T0_Canted_<cfg>_eta0.015_h<h>/` | – | `plot_zfAMR.py` (older folder pattern) |
-| `chi_sweep.py` | Phase 2A dense χ sweep: 17 χ values from 1 to 175; tasks 1–17 broken_3Q, 18–34 symmetric_3Q; also writes DOS, net spin, chirality and canting diagnostics | t⊥=0.065, V=0.07 | `chi_sweep_results/no_sat_Under90_…_h<h>/` | (sbatch not in repo) | `plot_chi_sweep.py`, `plot_peaks.py` |
+| `chi_sweep.py` | Phase 2A dense χ sweep: 17 χ values from 1 to 175; tasks 1–17 broken_3Q, 18–34 symmetric_3Q; also writes DOS, net spin, chirality and canting diagnostics | **t⊥=0.065, V=0** | `chi_sweep_results_tperp0.065_V0/no_sat_Under90_…_h<h>/` | (sbatch not in repo) | `plot_chi_sweep.py`, `plot_peaks.py` |
 | `SpinDynamics_MC.py` | Phase 2 detour: classical Metropolis MC on the Co lattice (6-term model: $J_1,J_2,D,B_\text{bq},K,\mathbf H$) for FC/ZFC/hysteresis | 5000 sweeps | `Spin_phase_diagram_MC_5000sweeps___newLogic_mstag0_4/` | – | – |
 
 ### 3.2 Plotting and analysis
 
 | Script | Reads | Produces |
 |---|---|---|
-| `plot_job1.py` | `job1_ablation_spin_results_correct_t_inter/` | `plots/spin_vs_AMR/`, `plots/ablation_summary/` (AMR grid, Hall grid, scorecard, `ablation_summary_table.csv`). AMR$_{xx}$ = (ρ − ⟨ρ⟩)/⟨ρ⟩ |
-| `plot_job2_ARPES.py` | `job2_ARPES_ablation_results_correct_t_inter/` | `plots/2D_vector_spin/`, `plots/1D_vector_spin/`, `plots/ablation_summaries/` (incl. `Bridge_FullModel_ARPES_to_AMR.pdf`) |
-| `plot_job3_ARPES_hz.py` | `job3_ARPES_finite_hz_results/` | the same layout, plus `Bridge_FullModel_hz_Evolution.pdf` |
-| `plot_zfAMR.py` | `no_sat_Under90_…` folders under `/home/amsalda/Co3rd_Ta_S2/` | per-χ/φ zfAMR overlays. Applies `THETA_OFFSET_DEG = -90` (simulation 148° ↔ experiment 58°) |
-| `plot_peaks.py` | `zfAMR_FC_results/theta_correct_no_sat_under90/` (or a CLI path) | Phase 1: peak tracking vs φ, tensor decomposition, Fourier harmonics, cross-χ summaries |
-| `plot_chi_sweep.py` | `chi_sweep_results/` | Phase 2A: 4-peak position/amplitude vs χ, harmonics, heatmap, DOS/spin diagnostics |
+| `plot_job1.py` | `job1_ablation_spin_results_tperp0.065_V0/` | `plots/spin_vs_AMR/`, `plots/ablation_summary/` (AMR grid, Hall grid, scorecard, `ablation_summary_table.csv`). AMR$_{xx}$ = (ρ − ⟨ρ⟩)/⟨ρ⟩ |
+| `plot_job2_ARPES.py` | `job2_ARPES_ablation_results_tperp0.065_V0/` | `plots/2D_vector_spin/`, `plots/1D_vector_spin/`, `plots/ablation_summaries/` (incl. `Bridge_FullModel_ARPES_to_AMR.pdf`). Peaks above 6 GB of memory; keep the 8 GB requested in its sbatch |
+| `plot_job3_ARPES_hz.py` | `job3_ARPES_finite_hz_results_tperp0.065_V0/` | the same layout, plus `Bridge_FullModel_hz_Evolution.pdf` and `Bridge_withVcota_hz_Evolution.pdf` |
+| `plot_job4_tperp_scan.py` | `job4_tperp_scan_results_V0/` (or a CLI path) | `plots/Job4_AMR_vs_tperp.pdf`; `Job4_Diagnostics_vs_tperp.pdf` (peak-to-peak, main-peak angle, shape correlation with t⊥=0.065, ⟨ρ⟩, DOS$_\text{Ta/Co}(E_F)$, filling); `Job4_kz_average.pdf` (σ averaged over the Gauss–Legendre nodes, then inverted); `job4_tperp_summary.csv` |
+| `plot_zfAMR.py` | `no_sat_Under90_…` folders under `/home/amsalda/Co3rd_Ta_S2/zfAMR_results_tperp0.065_V0/` | per-χ/φ zfAMR overlays. Applies `THETA_OFFSET_DEG = -90` (simulation 148° ↔ experiment 58°) |
+| `plot_peaks.py` | `zfAMR_results_tperp0.065_V0/` if present, else `zfAMR_FC_results/theta_correct_no_sat_under90/` (or a CLI path, e.g. a χ-sweep folder) | Phase 1: peak tracking vs φ, tensor decomposition, Fourier harmonics, cross-χ summaries |
+| `plot_chi_sweep.py` | `chi_sweep_results_tperp0.065_V0/` | Phase 2A: 4-peak position/amplitude vs χ, harmonics, heatmap, DOS/spin diagnostics |
 | `plot_zfAMR_finite_T.py` | older finite-T (MC-coupled) zfAMR JSONs | legacy, August 2026 |
 
 ### 3.3 `legacy tests/`
@@ -122,17 +127,19 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
 | Folder | Produced by | t⊥ | V_CoTa | Notes |
 |---|---|---|---|---|
 | `job1_ablation_spin_results/` | Job 1 (earlier BASE) | 0.065 | 0.07 | its `Job1_no_V_CoTa_*` subfolder = **canonical point** (h=40, χ=100) |
-| `job1_ablation_spin_results_correct_t_inter/` | Job 1 (as committed) | 0.15 | 0.07 | |
+| `job1_ablation_spin_results_correct_t_inter/` | Job 1 (pre-switch code, tag `snapshot-2026-12-06`) | 0.15 | 0.07 | |
 | `job2_ARPES_ablation_results/` | Job 2 (earlier BASE) | 0.065 | 0.07 | its `Job2_no_V_CoTa` = canonical point |
-| `job2_ARPES_ablation_results_correct_t_inter/` | Job 2 (as committed) | 0.15 | 0.07 | file `2D_VecSpin_no_V_CoTa_h_inplane.pdf` was renamed by hand |
-| `job3_ARPES_finite_hz_results/` | Job 3 (as committed) | 0.15 | 0.07 | `hz0_ref` identical to Job 2 (0.15) `h0_ref` |
+| `job2_ARPES_ablation_results_correct_t_inter/` | Job 2 (pre-switch code, tag `snapshot-2026-12-06`) | 0.15 | 0.07 | file `2D_VecSpin_no_V_CoTa_h_inplane.pdf` was renamed by hand |
+| `job3_ARPES_finite_hz_results/` | Job 3 (pre-switch code, tag `snapshot-2026-12-06`) | 0.15 | 0.07 | `hz0_ref` identical to Job 2 (0.15) `h0_ref` |
 | `JointModel_…_Superlattice_rotated/` `*_20261112_*` | `KMKtag_…_withVcota.py` | 0.065 ★ | 0.07 | 3Q vs 1Q |
 | `JointModel_…_Superlattice_rotated/` `*_noVcota_20261130_213012` | `KMKtag_…` (3Q/1Q/120° version, hand-edited) | 0.065 ★ | **0** | **canonical** zero-field ARPES summary |
 | `JointModel_…_rotated_t_inter0_15/` | `KMKtag_…` (hand-edited) | 0.15 ★ | 0 | |
-| `JointModel_…_rotated_t_inter0_15_yesVcota/` | `KMKtag_…` (as committed) | 0.15 | 0.07 | |
+| `JointModel_…_rotated_t_inter0_15_yesVcota/` | `KMKtag_…` (pre-switch code, tag `snapshot-2026-12-06`) | 0.15 | 0.07 | |
 | `zfAMR_FC_results/theta_correct_no_sat_under90/` | `main.py` + `plot_zfAMR.py`/`plot_peaks.py` | 0.065 | 0.07 | headline zfAMR overlay, φ-tracking, harmonics (h = 11, 40 T) |
 | `chi_sweep_results/` | `chi_sweep.py` + plotters | 0.065 | 0.07 | only broken_3Q is in the local mirror |
 | `___paper_results/` | copies for the ARPES manuscript | mixed | 0 | the two `no_V_CoTa` plots are t⊥=0.065 (canonical); `Summary_DoubleVHS_…_20261201_003642` is the t⊥=0.15 version |
+| `*_tperp0.065_V0/` (Job 1/2/3, KMKtag, zfAMR, χ sweep) | canonical code (after the switch) | 0.065 | 0 | **to be produced** |
+| `job4_tperp_scan_results_V0/` | Job 4 | scanned | 0 | **to be produced** |
 
 ## 5. Running on the cluster
 
@@ -142,6 +149,8 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
 * Every script sets `OPENBLAS/OMP/MKL_NUM_THREADS=1` **before** importing numpy (workers run in a `ProcessPoolExecutor`).
   Keep this when adding scripts.
 * Memory: about 3 GB per worker for the 4200×4200 complex diagonalization. Workers are capped at 15 per task (60 GB nodes).
+* Job 1 (238 CPUs) and Job 4 (187 CPUs) together exceed the 300-CPU limit: submit Job 4 after Job 1 has finished.
+  Jobs 2 and 3 (45 CPUs each) fit next to either one.
 * Output paths are **hardcoded absolute cluster paths** (`/home/amsalda/Co3rd_Ta_S2/...`). `main.py` and `chi_sweep.py`
   write relative to the working directory.
 
@@ -163,8 +172,9 @@ Fermi level and along the superlattice $K_\text{Co}$–$M_\text{Co}$–$K'_\text
 
 ## 8. Known issues and open checks
 
-* Canonical switch pending: set `t_Ta_inter = 0.065`, `V_CoTa = 0.0` and rerun the full Job 1/2/3 set (§2.4).
-* $t_\perp$ treatment: a $t_\perp$ scan (to find where the AMR shape changes) and a $k_z$-resolved average with $t_\perp(0)$ = 0.15 are planned.
+* Canonical switch is applied in code; the canonical Job 1/2/3 runs (and, if wanted, `main.py`, `chi_sweep.py`, KMKtag)
+  still have to be run on the cluster.
+* $t_\perp$ treatment: implemented as Job 4 (scan + 5-point Gauss–Legendre $k_z$ average with $t_\perp(0)$ = 0.15); results pending.
 * `THETA_OFFSET_DEG = -90` in `plot_zfAMR.py`/`plot_peaks.py` aligns simulation and experiment. It needs a geometric
   justification (crystal-axis convention) or must be declared as a fitted offset.
 * Symmetry check: by $\mathcal U=T_{3\mathbf a_2}R_z(\pi)$, uniform in-plane spin-ARPES must vanish at $h=0$ and for all $h_z$.
@@ -181,3 +191,4 @@ Fermi level and along the superlattice $K_\text{Co}$–$M_\text{Co}$–$K'_\text
 Earlier commits (June–July 2026) contain the legacy scripts and the first `main.py`, `chi_sweep.py` and `SpinDynamics_MC.py`.
 The snapshot commits of 2026-12-06 add every script and SLURM file that produced the current results, unchanged,
 plus this README and `.gitignore`. They are tagged `snapshot-2026-12-06`.
+The canonical switch (V_CoTa = 0, bare t⊥ = 0.065) and Job 4 (t⊥ scan) were added in the commits that follow that tag.

@@ -1,0 +1,36 @@
+#!/bin/bash
+
+##################################################################################################
+### JOB 4: t_perp scan of the CANONICAL model (V_CoTa = 0) at h = 40 T, chi = 100
+###        11 values = 5 Gauss-Legendre kz nodes for t_perp(kz=0) = 0.15 + {0, .03, .065, .08, .12, .15}
+### Peak CPU Usage: 11 tasks * 17 CPUs = 187 CPUs (<= 300 CPUs). Submit AFTER Job 1 has finished
+### (Job 1 alone uses 238 CPUs).  Wall time per task ~ the same as one Job 1 task.
+##################################################################################################
+
+#SBATCH --partition=cpu
+#SBATCH --qos=ymeir
+#SBATCH --constraint=cpu256
+#SBATCH --time=0-06:00:00
+#SBATCH --job-name=Job4_tperp
+#SBATCH --array=1-11
+#SBATCH --output=/home/amsalda/Co3rd_Ta_S2/jobs/job4_tperp_scan-%A_%a.out
+#SBATCH --gpus=0
+
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=17
+#SBATCH --mem=60G
+#SBATCH --mail-user=amsalda@post.bgu.ac.il
+#SBATCH --mail-type=END
+#SBATCH --chdir=/home/amsalda/Co3rd_Ta_S2
+
+echo `date`
+echo -e "\nSLURM_ARRAY_JOB_ID:\t" $SLURM_ARRAY_JOB_ID
+echo -e "SLURM_ARRAY_TASK_ID:\t" $SLURM_ARRAY_TASK_ID
+echo -e "SLURM_JOB_NODELIST:\t" $SLURM_JOB_NODELIST "\n\n"
+
+mkdir -p /home/amsalda/Co3rd_Ta_S2/jobs
+
+module load anaconda
+source activate my_env
+
+/home/amsalda/.conda/envs/my_env/bin/python /home/amsalda/Co3rd_Ta_S2/job4_tperp_scan.py
