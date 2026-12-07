@@ -17,8 +17,11 @@ folder_pattern = re.compile(
     r"^no_sat_Under90_JointModel_Transport_T0_Canted_(symmetric_3Q|broken_3Q)_eta(\d+(?:\.\d+)?)_h(\d+(?:\.\d+)?)$"
 )
 #zfAMR_FC_results/theta_correct_no_sat
-# canonical main.py output (pre-switch runs: zfAMR_FC_results/theta_correct_no_sat_under90)
+# canonical main.py output. The existing runs with the canonical parameters (t_perp 0.065, V_CoTa 0.07)
+# live in zfAMR_FC_results/theta_correct_no_sat_under90 and are used when no zfAMR_results_<TAG> exists.
 base_dir = Path(f"/home/amsalda/Co3rd_Ta_S2/zfAMR_results_{TAG}")
+if not base_dir.exists() and TAG == "tperp0.065_V0.07":
+    base_dir = Path("/home/amsalda/Co3rd_Ta_S2/zfAMR_FC_results/theta_correct_no_sat_under90")
 matched_dirs = []
 
 for item in sorted(base_dir.iterdir()):

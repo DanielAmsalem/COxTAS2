@@ -22,6 +22,9 @@ except ImportError:
 
 
 CHI_ROOT = Path(f"/home/amsalda/Co3rd_Ta_S2/chi_sweep_results_{TAG}")  # canonical
+if not CHI_ROOT.exists() and TAG == "tperp0.065_V0.07":
+    # existing chi sweep with the canonical parameters (t_perp 0.065, V_CoTa 0.07)
+    CHI_ROOT = Path("/home/amsalda/Co3rd_Ta_S2/chi_sweep_results")
 THETA_OFFSET_DEG = 0.0  # Matches raw simulation figure (green main peak ~126, red ~140)
 MAX_HARMONIC = 12
 

@@ -18,7 +18,7 @@ JOB 2: FINITE-FIELD VECTOR SPIN-ARPES (A, Sx, Sy, Sz) ACROSS ALL 9 JOB-1 ABLATIO
   superlattice K_co - M_co - K'_co cuts (0, 60, 120 deg) via chunked BLAS matmul.
 - Saves compact .npz data files to /home/amsalda/Co3rd_Ta_S2/job2_ARPES_ablation_results_<TAG>/.
 - CANONICAL BASELINE: t_Ta_inter and V_CoTa come from canonical_params.py (bare t_perp = 0.065 eV;
-  V_CoTa provisional 0.07 eV until Job 5 fixes it; env V_COTA overrides). 'full' = canonical model,
+  V_CoTa = 0.07 eV, chosen 2026-12-07; env V_COTA overrides). 'full' = canonical model,
   'no_V_CoTa' switches the Co-Ta hybridization off. Output folders carry both values (TAG).
 """
 
@@ -63,7 +63,7 @@ BASE_PARAMS = {
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; 0.07 eV, chosen 2026-12-07)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV
 }
 

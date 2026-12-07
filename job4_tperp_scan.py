@@ -8,7 +8,7 @@ import json
 """
 JOB 4: t_perp SCAN OF THE CANONICAL MODEL + kz-QUADRATURE NODES (T=0 zfAMR, NO ZEEMAN, NO RASHBA)
 Canonical model (V_CoTa and all other BASE_PARAMS from canonical_params.py, as in Job 1) at the
-flagship canting point (V_CoTa provisional 0.07 eV until Job 5 fixes it; output folder carries the value).
+flagship canting point (V_CoTa = 0.07 eV, chosen 2026-12-07; output folder carries the value).
 h = 40 T, chi = 100, scanning the Ta interlayer hopping t_Ta_inter. One SLURM array task per value.
 
 Purpose
@@ -66,7 +66,7 @@ BASE_PARAMS = {
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; 0.07 eV, chosen 2026-12-07)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 

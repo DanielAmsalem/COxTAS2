@@ -48,7 +48,7 @@ J_Co = 0.04 * t_Ta_intra
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
-V_CoTa = V_COTA  # canonical (canonical_params.py; provisional 0.07 = 0.1 * t_Ta_intra until Job 5)
+V_CoTa = V_COTA  # canonical (canonical_params.py; 0.07 = 0.1 * t_Ta_intra, chosen 2026-12-07)
 J_CoTa = 10 * J_Co
 
 # --- ARPES Grid & Resolution Parameters ---

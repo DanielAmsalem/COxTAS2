@@ -7,7 +7,7 @@ import concurrent.futures
 """
 JOB 3: FINITE OUT-OF-PLANE FIELD (h_z) VECTOR SPIN-ARPES ACROSS ALL 9 ABLATIONS
 - CANONICAL BASELINE: t_Ta_inter and V_CoTa come from canonical_params.py (bare t_perp = 0.065 eV;
-  V_CoTa provisional 0.07 eV until Job 5 fixes it; env V_COTA overrides). 'full' = canonical model,
+  V_CoTa = 0.07 eV, chosen 2026-12-07; env V_COTA overrides). 'full' = canonical model,
   'no_V_CoTa' switches the Co-Ta hybridization off. Output folders carry both values (TAG).
 - Includes BOTH out-of-plane Co spin canting (S'_z = S_{0,z} + chi * h_z, normalized)
   AND bare electronic out-of-plane Zeeman: H_Zeeman = +0.5 * g * mu_B * B_z * sigma_z.
@@ -61,7 +61,7 @@ BASE_PARAMS = {
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; 0.07 eV, chosen 2026-12-07)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV
 }
 

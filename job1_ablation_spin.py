@@ -8,7 +8,7 @@ import json
 """
 JOB 1: T=0 SPIN-POLARIZATION + HAMILTONIAN ABLATION STUDY (NO RASHBA, NO ZEEMAN)
 CANONICAL BASELINE: t_Ta_inter and V_CoTa come from canonical_params.py (bare t_perp = 0.065 eV;
-V_CoTa provisional 0.07 eV until Job 5 fixes it; env V_COTA overrides). 'full' = canonical model,
+V_CoTa = 0.07 eV, chosen 2026-12-07; env V_COTA overrides). 'full' = canonical model,
 'no_V_CoTa' switches the Co-Ta hybridization off. Output folders carry both values (TAG).
 14 SLURM Array Tasks * 17 CPUs = 238 CPUs peak (<= 300 CPUs):
   Tasks  1-3  : full model, h = 11.0 T, chi = [1, 10, 100]
@@ -63,7 +63,7 @@ BASE_PARAMS = {
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; 0.07 eV, chosen 2026-12-07)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 

@@ -12,8 +12,8 @@
 #   NOPLOT=1 bash ...                                            # compute jobs only
 #   DEP=afterok bash ...                                         # see "Chaining" below
 #
-# Canonical t_perp and V_CoTa come from canonical_params.py (V_CoTa provisional 0.07 eV until
-# Job 5 fixes it). sbatch passes the environment to the jobs, so V_COTA=... reaches every
+# Canonical t_perp and V_CoTa come from canonical_params.py (V_CoTa = 0.07 eV, chosen
+# 2026-12-07). sbatch passes the environment to the jobs, so V_COTA=... reaches every
 # script and plotter, and every output folder name carries the value.
 #
 # Chaining: each step starts when the previous step has ENDED (default DEP=afterany: even if a

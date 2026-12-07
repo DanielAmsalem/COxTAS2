@@ -61,13 +61,13 @@ BASE_PARAMS = {
     "t_Co": -0.062 * 0.7,          # -0.0434 eV
     "J_Co": 0.04 * 0.7,            # 0.028 eV
     "mu_Co": 2.545 * (-0.062 * 0.7),
-    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
+    "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; 0.07 eV, chosen 2026-12-07)
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 
 # --- V_CoTa scan (t_perp and all other parameters canonical, from canonical_params.py) ---
 V_OVER_T1 = [0.0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20]          # V_CoTa / t1
-V_SCAN = [round(x * BASE_PARAMS["t_Ta_intra"], 6) for x in V_OVER_T1]   # 0 ... 0.14 eV (0.07 = provisional canonical)
+V_SCAN = [round(x * BASE_PARAMS["t_Ta_intra"], 6) for x in V_OVER_T1]   # 0 ... 0.14 eV (0.07 = canonical)
 H_SCAN, CHI_SCAN = 40.0, 100.0
 ALL_TASKS = [(f"V{v:.4f}", H_SCAN, CHI_SCAN) for v in V_SCAN]
 ABLATION_OVERRIDES = {name: {"V_CoTa": v} for (name, _, _), v in zip(ALL_TASKS, V_SCAN)}
