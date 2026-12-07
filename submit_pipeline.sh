@@ -5,6 +5,7 @@
 #
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5          # Job 5: V_CoTa scan (canonical mu_Co)
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: canonical model with mu_Co = -0.0957 eV
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 7 8        # Job 7 (h scan), then Job 8 (construction)
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # Jobs 1 -> 2 -> 3 -> 4 at the canonical V
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
 #   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
@@ -30,6 +31,8 @@
 #          job5_Vscan_ARPES.sbatch        8 tasks x  5 CPUs =  40 CPUs, 32 GB/task  (together 176)
 #   Job 6  job6_dressedCo_AMR.sbatch      6 tasks x 17 CPUs = 102 CPUs, 60 GB/task
 #          job6_dressedCo_ARPES.sbatch    1 task  x  5 CPUs =   5 CPUs, 32 GB       (together 107)
+#   Job 7  job7_hscan_AMR.sbatch         12 tasks x 17 CPUs = 204 CPUs, 60 GB/task
+#   Job 8  job8_construction_AMR.sbatch  15 tasks x 17 CPUs = 255 CPUs, 60 GB/task
 # =============================================================================
 set -euo pipefail
 
@@ -44,6 +47,8 @@ compute_sbatch() {   # one or more sbatch files per job, space-separated
         4) echo "job4_tperp_scan.sbatch" ;;
         5) echo "job5_Vscan_AMR.sbatch job5_Vscan_ARPES.sbatch" ;;
         6) echo "job6_dressedCo_AMR.sbatch job6_dressedCo_ARPES.sbatch" ;;
+        7) echo "job7_hscan_AMR.sbatch" ;;
+        8) echo "job8_construction_AMR.sbatch" ;;
         *) return 1 ;;
     esac
 }
@@ -56,6 +61,8 @@ plot_sbatch() {
         4) echo plot_job4_tperp_scan.sbatch ;;
         5) echo plot_job5_Vscan.sbatch ;;
         6) echo plot_job6.sbatch ;;
+        7) echo plot_job7.sbatch ;;
+        8) echo plot_job8.sbatch ;;
     esac
 }
 
@@ -81,7 +88,7 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5 6)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5 6 7 8)"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do
