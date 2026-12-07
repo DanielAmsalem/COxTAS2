@@ -3,7 +3,8 @@
 # submit_pipeline.sh -- submit COxTAS2 jobs in the order given, chained with
 # SLURM dependencies, each followed by its plotter. Run it on the cluster:
 #
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5          # Job 5: V_CoTa scan (run first; choose V)
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5          # Job 5: V_CoTa scan (canonical mu_Co)
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: V_CoTa scan at fixed dressed Co level
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # Jobs 1 -> 2 -> 3 -> 4 at the canonical V
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
 #   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
@@ -18,7 +19,7 @@
 # Chaining: each step starts when the previous step has ENDED (default DEP=afterany: even if a
 # task failed -- the jobs do not need each other's output; the chain keeps the group under the
 # 300-CPU limit). With DEP=afterok the next step starts only if every task of the previous one
-# succeeded, otherwise it stays pending (scancel it). Job 5 submits its AMR and ARPES parts
+# succeeded, otherwise it stays pending (scancel it). Jobs 5 and 6 submit their AMR and ARPES parts
 # together; each plotter waits for its own job (afterany) and runs alongside the next step.
 #
 #   Job 1  job1_ablation_spin.sbatch     14 tasks x 17 CPUs = 238 CPUs, 60 GB/task
@@ -27,6 +28,8 @@
 #   Job 4  job4_tperp_scan.sbatch        11 tasks x 17 CPUs = 187 CPUs, 60 GB/task
 #   Job 5  job5_Vscan_AMR.sbatch          8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
 #          job5_Vscan_ARPES.sbatch        8 tasks x  5 CPUs =  40 CPUs, 32 GB/task  (together 176)
+#   Job 6  job6_dressedCo_AMR.sbatch      6 tasks x 17 CPUs = 102 CPUs, 60 GB/task
+#          job6_dressedCo_ARPES.sbatch    6 tasks x  5 CPUs =  30 CPUs, 32 GB/task  (together 132)
 # =============================================================================
 set -euo pipefail
 
@@ -40,6 +43,7 @@ compute_sbatch() {   # one or more sbatch files per job, space-separated
         3) echo "job3_ARPES_finite_hz.sbatch" ;;
         4) echo "job4_tperp_scan.sbatch" ;;
         5) echo "job5_Vscan_AMR.sbatch job5_Vscan_ARPES.sbatch" ;;
+        6) echo "job6_dressedCo_AMR.sbatch job6_dressedCo_ARPES.sbatch" ;;
         *) return 1 ;;
     esac
 }
@@ -51,6 +55,7 @@ plot_sbatch() {
         3) echo plot_job3_ARPES_hz.sbatch ;;
         4) echo plot_job4_tperp_scan.sbatch ;;
         5) echo plot_job5_Vscan.sbatch ;;
+        6) echo plot_job6_Vscan.sbatch ;;
     esac
 }
 
@@ -76,7 +81,8 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5 6)"; exit 1; }
+    [ "$j" = 6 ] && [ ! -f co_level.py ] && { echo "Missing $WORKDIR/co_level.py (needed by Job 6) -- deploy it first"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do

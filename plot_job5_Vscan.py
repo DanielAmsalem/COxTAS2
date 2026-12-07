@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-Job 5 plotter: choose the canonical V_CoTa by looking at ARPES and zfAMR side by side.
+Job 5 / Job 6 plotter: choose V_CoTa by looking at ARPES and zfAMR side by side.
 
-Reads
-  AMR    <AMR_ROOT>/Job5_V*/results_Job5_V*_phi{0,90}.json   (job5_Vscan_AMR.py)
-  ARPES  <ARPES_ROOT>/Job5_V*/ARPES_V*_h0_ref.npz             (job5_Vscan_ARPES.py)
+  python plot_job5_Vscan.py            # Job 5: V_CoTa scan at the canonical mu_Co
+  python plot_job5_Vscan.py --job 6    # Job 6: V_CoTa scan at a fixed dressed Co level (mu_Co re-tuned)
+
+Reads (N = 5 or 6)
+  AMR    <AMR_ROOT>/JobN_V*/results_JobN_V*_phi{0,90}.json   (job5_Vscan_AMR.py / job6_dressedCo_AMR.py)
+  ARPES  <ARPES_ROOT>/JobN_V*/ARPES_V*_h0_ref.npz             (job5_Vscan_ARPES.py / job6_dressedCo_ARPES.py)
 Writes <AMR_ROOT>/plots/
-  Job5_decision_sheet.pdf   one row per V_CoTa: A(k, E_F) | 0 / 60 / 120 deg cuts | AMR phi=0 | AMR phi=90
-  Job5_AMR_vs_V.pdf         AMR_xx(theta) for every V_CoTa at phi = 0 and 90 deg (+ experiment)
-  Job5_metrics_vs_V.pdf     peak-to-peak, main-peak angle, shape correlation, <rho_xx>, DOS(E_F), filling
-  job5_Vscan_summary.csv
+  JobN_decision_sheet.pdf   one row per V_CoTa: A(k, E_F) | 0 / 60 / 120 deg cuts | AMR phi=0 | AMR phi=90
+  JobN_ARPES_vs_V.pdf       large ARPES panels per V_CoTa, one colour scale for all rows: A(k, E_F),
+                            Co-only A_Co(k, E_F) (Job 6 only), zoom on one K_Co corner, 0 deg cut
+  JobN_AMR_vs_V.pdf         AMR_xx(theta) for every V_CoTa at phi = 0 and 90 deg (+ experiment)
+  JobN_metrics_vs_V.pdf     peak-to-peak, main-peak angle, shape correlation, <rho_xx>, DOS(E_F), filling
+  jobN_Vscan_summary.csv    (Job 6 adds mu_Co from the AMR and ARPES runs; they must agree)
 
 Experimental overlay (optional; keep the experimental files outside the repository):
   python plot_job5_Vscan.py --exp-phi0 deviceA.csv --exp-phi90 deviceB.csv [--theta-offset -90]
@@ -38,13 +43,20 @@ CUT_COLORS = {"0": "#FFD700", "60": "#00FFFF", "120": "#00FF00"}
 
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--amr-root", default=f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_AMR_results_tperp{T_PERP:g}")
-    ap.add_argument("--arpes-root", default=f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_ARPES_results_tperp{T_PERP:g}")
+    ap.add_argument("--job", type=int, choices=(5, 6), default=5, help="5: canonical mu_Co; 6: dressed Co level")
+    ap.add_argument("--amr-root", default=None, help="default: the job's AMR results folder on the cluster")
+    ap.add_argument("--arpes-root", default=None, help="default: the job's ARPES results folder on the cluster")
     ap.add_argument("--exp-phi0", default=None, help="experimental zfAMR for current along phi = 0")
     ap.add_argument("--exp-phi90", default=None, help="experimental zfAMR for current along phi = 90 deg")
     ap.add_argument("--theta-offset", type=float, default=-90.0, help="theta_exp = theta_sim + offset (deg)")
     ap.add_argument("--ref-v", type=float, default=0.07, help="reference V_CoTa when no experiment is given")
-    return ap.parse_args()
+    args = ap.parse_args()
+    base = "/home/amsalda/Co3rd_Ta_S2"
+    names = {5: ("job5_Vscan_AMR_results", "job5_Vscan_ARPES_results"),
+             6: ("job6_dressedCo_AMR_results", "job6_dressedCo_ARPES_results")}[args.job]
+    args.amr_root = args.amr_root or f"{base}/{names[0]}_tperp{T_PERP:g}"
+    args.arpes_root = args.arpes_root or f"{base}/{names[1]}_tperp{T_PERP:g}"
+    return args
 
 
 def amr(r):
@@ -63,19 +75,19 @@ def v_from_name(name):
     return round(float(name.split("_V", 1)[1]), 6)
 
 
-def load_amr(root):
+def load_amr(root, job=5):
     out = {}
-    for folder in sorted(root.glob("Job5_V*")):
+    for folder in sorted(root.glob(f"Job{job}_V*")):
         if not folder.is_dir():
             continue
-        for jp in sorted(folder.glob("results_Job5_*_phi*.json")):
+        for jp in sorted(folder.glob(f"results_Job{job}_*_phi*.json")):
             with open(jp) as f:
                 J = json.load(f)
             md = J["metadata"]
             v = round(float(md.get("V_CoTa", md["active_params"]["V_CoTa"])), 6)
             phi = float(md["phi_deg"])
             R = sorted(J["results"], key=lambda r: r["theta_deg"])
-            e = out.setdefault(v, {"meta": md})
+            e = out.setdefault(v, {"meta": md, "mu_Co": float(md.get("mu_Co", md["active_params"]["mu_Co"]))})
             e[phi] = {
                 "theta": np.array([r["theta_deg"] for r in R]),
                 "rho_xx": np.array([r["rho_xx"] for r in R]),
@@ -87,9 +99,9 @@ def load_amr(root):
     return {v: e for v, e in out.items() if 0.0 in e and 90.0 in e}
 
 
-def load_arpes(root):
+def load_arpes(root, job=5):
     out = {}
-    for f in sorted(root.glob("Job5_V*/ARPES_V*_h0_ref.npz")):
+    for f in sorted(root.glob(f"Job{job}_V*/ARPES_V*_h0_ref.npz")):
         with np.load(f) as d:
             v = round(float(d["V_CoTa"]), 6) if "V_CoTa" in d.files else v_from_name(f.parent.name)
             out[v] = {k: np.array(d[k]) for k in d.files}
@@ -123,13 +135,70 @@ def model_in_exp_frame(theta_sim, values, offset):
     return th[order], values[order]
 
 
+K_CO = 4.0 * np.pi / (3.0 * np.sqrt(3.0))   # |K_Co|: corner of the sqrt3 x sqrt3 Co Brillouin zone (a = 1)
+
+
+def plot_arpes_vs_v(P, A, J, ref_v, plot_dir):
+    """Large ARPES panels per V_CoTa with ONE colour scale per column, so that weight moving between
+    rows (e.g. the gamma pockets emptying as the Co level rises) is visible directly."""
+    vs = sorted(P)
+    has_co = all("A_2D_Co" in P[v] for v in vs)
+    cols = ["A(k, E_F), ARPES weights", "zoom: one K_Co corner"] + (["Co-only A_Co(k, E_F)"] if has_co else []) \
+        + ["0 deg cut K_Co - M_Co - K'_Co"]
+    vmax2 = max(np.percentile(P[v]["A_2D"], 99.7) for v in vs)
+    vmaxc = max(np.percentile(P[v]["A_2D_Co"], 99.7) for v in vs) if has_co else None
+    vmax1 = max(np.percentile(P[v]["A_0"], 99.8) for v in vs)
+    hx = K_CO * np.cos(np.deg2rad(np.arange(30, 391, 60)))
+    hy = K_CO * np.sin(np.deg2rad(np.arange(30, 391, 60)))
+    fig, axes = plt.subplots(len(vs), len(cols), figsize=(3.9 * len(cols), 3.6 * len(vs)), squeeze=False)
+    for r_i, v in enumerate(vs):
+        d = P[v]
+        ext = [float(d["kx_vals"][0]), float(d["kx_vals"][-1]), float(d["ky_vals"][0]), float(d["ky_vals"][-1])]
+        maps = [(d["A_2D"], vmax2, None), (d["A_2D"], vmax2, (0.6, 3.6, -0.3, 2.7))]
+        if has_co:
+            maps.append((d["A_2D_Co"], vmaxc, None))
+        for c, (img, vm, zoom) in enumerate(maps):
+            ax = axes[r_i, c]
+            ax.imshow(img, origin="lower", extent=ext, cmap="magma", vmin=0, vmax=vm, interpolation="nearest")
+            ax.plot(hx, hy, color="cyan", ls="--", lw=0.6)
+            if zoom:
+                ax.set_xlim(zoom[0], zoom[1])
+                ax.set_ylim(zoom[2], zoom[3])
+            ax.set_aspect("equal")
+        ax = axes[r_i, -1]
+        K_DIST, E_GRID = np.meshgrid(d["k_dist"], d["E_vals"], indexing="ij")
+        ax.pcolormesh(K_DIST, E_GRID, d["A_0"], shading="auto", cmap="magma", vmin=0, vmax=vmax1, rasterized=True)
+        ax.axhline(0.0, color="white", ls=":", lw=0.7)
+        ax.set_ylim(-0.15, 0.2)
+        n_half = len(d["k_dist"]) // 2
+        ax.set_xticks([d["k_dist"][0], d["k_dist"][n_half], d["k_dist"][-1]])
+        ax.set_xticklabels([r"$K_{Co}$", r"$M_{Co}$", r"$K'_{Co}$"])
+        ax.set_ylabel("E (eV)")
+        lab = f"V_CoTa = {v:g} eV"
+        mu_v = float(d["mu_Co"]) if "mu_Co" in d else (A[v]["mu_Co"] if v in A else None)
+        if mu_v is not None:
+            lab += f"\nmu_Co = {mu_v:.4f}"
+        if v in A and np.any(np.isfinite(A[v][0.0]["n_Co"])):
+            lab += f"\n<n_Co> = {np.nanmean(A[v][0.0]['n_Co']):.3f} (h=40 T)"
+        axes[r_i, 0].set_ylabel(lab, fontsize=9, fontweight="bold")
+        if r_i == 0:
+            for c, t in enumerate(cols):
+                axes[r_i, c].set_title(t, fontsize=10, fontweight="bold")
+    what = "canonical mu_Co" if J == 5 else "mu_Co re-tuned to the V = 0 Co filling"
+    fig.suptitle(f"Job {J}: ARPES at h = 0 vs. V_CoTa ({what}); one colour scale per column", fontweight="bold")
+    plt.tight_layout(rect=[0, 0, 1, 0.985])
+    plt.savefig(plot_dir / f"Job{J}_ARPES_vs_V.pdf", dpi=150)
+    plt.close(fig)
+
+
 def main():
     args = parse_args()
     amr_root, arpes_root = Path(args.amr_root), Path(args.arpes_root)
-    A = load_amr(amr_root) if amr_root.exists() else {}
-    P = load_arpes(arpes_root) if arpes_root.exists() else {}
+    J = args.job
+    A = load_amr(amr_root, J) if amr_root.exists() else {}
+    P = load_arpes(arpes_root, J) if arpes_root.exists() else {}
     if not A and not P:
-        raise FileNotFoundError(f"No Job 5 results found in {amr_root} or {arpes_root}")
+        raise FileNotFoundError(f"No Job {J} results found in {amr_root} or {arpes_root}")
     vs = sorted(set(A) | set(P))
     print(f"V_CoTa values: AMR {sorted(A)} | ARPES {sorted(P)}", flush=True)
     plot_dir = (amr_root if amr_root.exists() else arpes_root) / "plots"
@@ -176,6 +245,12 @@ def main():
                     "dos_Co_EF_mean": round(float(np.mean(d0["dos_Co"])), 5),
                     "n_Ta_per_site_mean": round(float(np.nanmean(d0["n_Ta"])), 6),
                     "n_Co_per_site_mean": round(float(np.nanmean(d0["n_Co"])), 6)})
+        row["mu_Co"] = round(A[v]["mu_Co"], 6)
+        if v in P and "mu_Co" in P[v]:
+            row["mu_Co_ARPES"] = round(float(P[v]["mu_Co"]), 6)
+            if abs(row["mu_Co_ARPES"] - row["mu_Co"]) > 5e-4:
+                print(f"WARNING V={v:g}: mu_Co differs between AMR ({row['mu_Co']}) and ARPES ({row['mu_Co_ARPES']})",
+                      flush=True)
         rows.append(row)
 
     def amr_panel(ax, v, phi, legend=False):
@@ -200,6 +275,9 @@ def main():
     for r_i, v in enumerate(vs):
         row_axes = axes[r_i]
         tag = f"$V_{{\\mathrm{{CoTa}}}}$={v:g} eV\n({v / T1:.3f} $t_1$)" + ("\nreference" if v == ref_v else "")
+        mu_v = A[v]["mu_Co"] if v in A else (float(P[v]["mu_Co"]) if v in P and "mu_Co" in P[v] else None)
+        if J == 6 and mu_v is not None:
+            tag += f"\n$\\mu_{{\\mathrm{{Co}}}}$={mu_v:.4f}"
         d = P.get(v)
         if d is not None:
             KX, KY = np.meshgrid(d["kx_vals"], d["ky_vals"])
@@ -238,11 +316,15 @@ def main():
     for c in (4, 5):
         axes[-1, c].set_xlabel(frame_lbl, fontsize=8)
     ref_txt = "r = correlation with experiment" if exp else f"r = correlation with V_CoTa={ref_v:g}"
-    fig.suptitle(f"Job 5: V_CoTa scan (t_perp = {T_PERP:g} eV) -- ARPES at E_F vs. zfAMR ({ref_txt})",
+    what = "V_CoTa scan" if J == 5 else "V_CoTa scan at fixed dressed Co level (mu_Co re-tuned)"
+    fig.suptitle(f"Job {J}: {what} (t_perp = {T_PERP:g} eV) -- ARPES at E_F vs. zfAMR ({ref_txt})",
                  fontsize=13, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.985])
-    plt.savefig(plot_dir / "Job5_decision_sheet.pdf", dpi=150)
+    plt.savefig(plot_dir / f"Job{J}_decision_sheet.pdf", dpi=150)
     plt.close(fig)
+
+    if P:
+        plot_arpes_vs_v(P, A, J, ref_v, plot_dir)
 
     if A:
         # ---------------- AMR vs V ----------------
@@ -264,9 +346,9 @@ def main():
             ax.grid(alpha=0.3)
         axes2[0].set_ylabel(r"AMR$_{xx}$ (%)")
         axes2[1].legend(fontsize=8, ncol=2, loc="upper right")
-        fig.suptitle(f"Job 5: zfAMR vs. V_CoTa (t_perp = {T_PERP:g} eV, h0 = 40 T, chi = 100)", fontweight="bold")
+        fig.suptitle(f"Job {J}: zfAMR vs. V_CoTa (t_perp = {T_PERP:g} eV, h0 = 40 T, chi = 100)", fontweight="bold")
         plt.tight_layout(rect=[0, 0, 1, 0.94])
-        plt.savefig(plot_dir / "Job5_AMR_vs_V.pdf", dpi=300)
+        plt.savefig(plot_dir / f"Job{J}_AMR_vs_V.pdf", dpi=300)
         plt.close(fig)
 
         # ---------------- metrics vs V ----------------
@@ -299,16 +381,16 @@ def main():
             if ref_v is not None:
                 ax.axvline(ref_v, color="black", ls=":", lw=1)
             ax.grid(alpha=0.3)
-        fig.suptitle("Job 5 metrics vs. V_CoTa (dotted: reference value)", fontweight="bold")
+        fig.suptitle(f"Job {J} metrics vs. V_CoTa (dotted: reference value)", fontweight="bold")
         plt.tight_layout(rect=[0, 0, 1, 0.95])
-        plt.savefig(plot_dir / "Job5_metrics_vs_V.pdf", dpi=300)
+        plt.savefig(plot_dir / f"Job{J}_metrics_vs_V.pdf", dpi=300)
         plt.close(fig)
 
-        with open(plot_dir / "job5_Vscan_summary.csv", "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        with open(plot_dir / f"job{J}_Vscan_summary.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
             w.writeheader()
             w.writerows(rows)
-    print(f"Saved Job 5 plots to {plot_dir}", flush=True)
+    print(f"Saved Job {J} plots to {plot_dir}", flush=True)
 
 
 if __name__ == "__main__":

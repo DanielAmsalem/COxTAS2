@@ -46,7 +46,7 @@ ARPES features are essentially insensitive to $J_\text{CoTa}$ and $t_\perp$; the
 | Ising SOC | `lambda_soc` λ | 0.200 | Ta | imaginary NN hopping, opposite sign on A/B (spin–valley locking) |
 | Bilayer hopping | `t_Ta_inter` $t_\perp$ | **0.065** (`canonical_params.py`; 0.15 in some earlier runs, §4) | Ta | 3 A–B bonds; form factor 3 at Γ, 1 at M, 0 at K |
 | Co hopping | `t_Co` | −0.0434 | Co | narrow γ band |
-| Co chemical potential | `mu_Co` | 2.545·`t_Co` | Co | 3/4 filling (Martin–Batista nesting) |
+| Co chemical potential | `mu_Co` | 2.545·`t_Co` (fitted at V_CoTa = 0; **must be re-tuned when V_CoTa ≠ 0**, §2.4) | Co | 3/4 filling (Martin–Batista nesting); sets the γ-pocket size |
 | Co Kondo | `J_Co` | 0.028 | Co | **double vHs** |
 | Co–Ta hybridization | `V_CoTa` | **`canonical_params.py`** (0.07 provisional; chosen by Job 5) | coupling | Co ↔ 3 A + 3 B Ta neighbours |
 | Co-moment → Ta exchange | `J_CoTa` | 0.280 (= 10·`J_Co`) | Ta | **AMR engine** |
@@ -71,6 +71,16 @@ ARPES features are essentially insensitive to $J_\text{CoTa}$ and $t_\perp$; the
   compared with experiment; `V_CoTa = 0.07` eV (0.1 $t_1$) reproduces it. The exact value is chosen with **Job 5**
   (V_CoTa scan of ARPES and AMR). Until then `V_COTA_DEFAULT = 0.07` in `canonical_params.py` is provisional: set
   the chosen value there, or submit with `V_COTA=<value>` for a one-off run.
+* **Dressed Co level (Job 5 analysis, 2026-12-07).** V_CoTa does two separate things. (i) It couples the Co and Ta
+  channels; this is what the zfAMR needs. (ii) By level repulsion from the mostly filled Ta band it pushes the Co level
+  up by κV², κ ≈ 2.4 eV⁻¹ at the band centre (≈ 3 eV⁻¹ at the band bottom). The γ pockets are shallow (band bottom
+  10–25 meV below $E_F$), so V = 0.07 (a ~15 meV shift) cuts the Co filling at h = 0 from 0.34 to 0.13 per Co site and
+  removes the circles in the Star-of-David triangles. That is the whole ARPES "cost" of V. Re-tuning `mu_Co` from
+  −0.1105 to −0.0957 eV at V = 0.07 restores the V = 0 filling and Fermi surface, and the zfAMR stays that of
+  V = 0.07 (shape correlation 0.996 at φ = 0 and 0.96 at φ = 90°; peak-to-peak 96 % vs 110 % at φ = 0; checked
+  off-cluster at L = 30, 23 angles). ARPES therefore fixes the *dressed* level $\tilde\varepsilon_\text{Co}=-\mu_\text{Co}+\kappa V^2$,
+  not V; the zfAMR fixes V. **Job 6** scans V at fixed dressed level (`co_level.py` re-tunes `mu_Co` per task).
+  Until it is done, `mu_Co` in the scripts is still the V = 0 value.
 * History: the commits right after tag `snapshot-2026-12-06` briefly made `V_CoTa = 0` canonical (folders
   `*_tperp0.065_V0`, variant `with_V_CoTa`); this was reverted the same day. `no_V_CoTa` is again the ablation that
   switches V off. `main_good_results_pre9_11.py` and `KMKtag_…_withVcota.py` are historical and untouched.
@@ -94,6 +104,9 @@ ARPES features are essentially insensitive to $J_\text{CoTa}$ and $t_\perp$; the
 | `job3_ARPES_finite_hz.py` | **Job 3**: vector spin-ARPES for the 9 variants at $h_z$ = 0, +11, +40, −40 T; χ=100 | canonical t⊥, V_CoTa; $\sigma_z$ Zeeman on | `job3_ARPES_finite_hz_results_<TAG>/Job3_<variant>/*.npz` | `job3_ARPES_finite_hz.sbatch` (9 × 5 CPUs, 32 GB) | `plot_job3_ARPES_hz.py` |
 | `job4_tperp_scan.py` | **Job 4**: t⊥ scan at the canonical V_CoTa, h=40 T, χ=100. 11 values = the 5 Gauss–Legendre $k_z$ nodes for t⊥(k_z=0)=0.15 (0.0110, 0.0532, 0.1061, 0.1403, 0.1496) + {0, 0.03, 0.065, 0.08, 0.12, 0.15}. Generated from Job 1 (same Hamiltonian, solver and JSON schema) plus per-θ band filling `n_Ta_per_site`, `n_Co_per_site` | canonical V_CoTa, Zeeman off | `job4_tperp_scan_results_V<V_CoTa>/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job4_*_phi<phi>.json` | `job4_tperp_scan.sbatch` (11 × 17 CPUs, 60 GB) | `plot_job4_tperp_scan.py` |
 | `job5_Vscan_AMR.py` | **Job 5 (AMR)**: V_CoTa scan at canonical t⊥, h=40 T, χ=100; 8 values V/t₁ = 0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20 (0–0.14 eV). Generated from Job 4 (same solver, schema and filling diagnostics) | t⊥ = 0.065, Zeeman off | `job5_Vscan_AMR_results_tperp0.065/Job5_V<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job5_*_phi<phi>.json` | `job5_Vscan_AMR.sbatch` (8 × 17 CPUs, 60 GB) | `plot_job5_Vscan.py` |
+| `job6_dressedCo_AMR.py` | **Job 6 (AMR)**: V_CoTa scan at a fixed dressed Co level. Per task, `co_level.py` re-tunes `mu_Co` so the Co filling at h = 0 equals its V = 0 value (bracketed bisection on h = 0 diagonalizations), then runs Job 5's AMR. 6 values V/t₁ = 0, 0.05, 0.075, 0.10, 0.125, 0.15 (0–0.105 eV). Generated from Job 5 by `make_job6.py` (not in the repo); the calibrated parameters are passed to the workers explicitly | t⊥ = 0.065, Zeeman off | `job6_dressedCo_AMR_results_tperp0.065/Job6_V<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job6_*_phi<phi>.json` (+ `co_level_calibration.json`; `metadata.mu_Co`) | `job6_dressedCo_AMR.sbatch` (6 × 17 CPUs, 60 GB, 8 h) | `plot_job5_Vscan.py --job 6` |
+| `job6_dressedCo_ARPES.py` | **Job 6 (ARPES)**: the same 6 values and the same calibration; Job 2 snapshots; the npz files also store `mu_Co` and the Co-only map `A_2D_Co` (γ pockets) | t⊥ = 0.065; Zeeman on for h ≠ 0 | `job6_dressedCo_ARPES_results_tperp0.065/Job6_V<value>/ARPES_V<value>_<snapshot>.npz` (+ `co_level_calibration.json`) | `job6_dressedCo_ARPES.sbatch` (6 × 5 CPUs, 32 GB, 3 h) | `plot_job5_Vscan.py --job 6` |
+| `co_level.py` | helper for Job 6: `calibrate_mu_co` (re-tune `mu_Co` to a target Co filling) and `co_filling` | – | – | – | – |
 | `job5_Vscan_ARPES.py` | **Job 5 (ARPES)**: the same 8 V_CoTa values; Job 2 snapshots (h = 0 for comparison with ARPES at $E_F$, plus 40 T at 0/42/130°). Generated from Job 2; the npz files also store `V_CoTa`, `t_Ta_inter` | t⊥ = 0.065; Zeeman on for h ≠ 0 | `job5_Vscan_ARPES_results_tperp0.065/Job5_V<value>/ARPES_V<value>_<snapshot>.npz` | `job5_Vscan_ARPES.sbatch` (8 × 5 CPUs, 32 GB) | `plot_job5_Vscan.py` |
 | `KMKtag_AND_ARPES_hightenedkondo.py` | Zero-field ARPES for 3Q (tetrahedral), 1Q (stripe) and 120° textures: dashboards + `Summary_DoubleVHS_3Q_1Q_2Q_*.pdf` | canonical t⊥, V_CoTa (before the switch, output dir, V and t⊥ were edited by hand between runs; §4) | `JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_<TAG>/` | – | built in |
 | `KMKtag_AND_ARPES_hightenedkondo_withVcota.py` | Older version of the above (3Q vs 1Q only) | t⊥=0.065, V=0.07 | `JointModel_…_Superlattice_rotated/` | – | built in |
@@ -113,7 +126,7 @@ Shared helpers: `canonical_params.py` (canonical `T_PERP`, `V_COTA`, folder `TAG
 | `plot_job2_ARPES.py` | `job2_ARPES_ablation_results_<TAG>/` | `plots/2D_vector_spin/`, `plots/1D_vector_spin/`, `plots/ablation_summaries/` (incl. `Bridge_FullModel_ARPES_to_AMR.pdf`). Peaks above 6 GB of memory; its sbatch requests 32 GB |
 | `plot_job3_ARPES_hz.py` | `job3_ARPES_finite_hz_results_<TAG>/` | the same layout, plus `Bridge_FullModel_hz_Evolution.pdf` and `Bridge_noVcota_hz_Evolution.pdf` |
 | `plot_job4_tperp_scan.py` | `job4_tperp_scan_results_V<V_CoTa>/` (or a CLI path) | `plots/Job4_AMR_vs_tperp.pdf`; `Job4_Diagnostics_vs_tperp.pdf` (peak-to-peak, main-peak angle, shape correlation with t⊥=0.065, ⟨ρ⟩, DOS$_\text{Ta/Co}(E_F)$, filling); `Job4_kz_average.pdf` (σ averaged over the Gauss–Legendre nodes, then inverted); `job4_tperp_summary.csv` |
-| `plot_job5_Vscan.py` | `job5_Vscan_AMR_results_tperp0.065/` + `job5_Vscan_ARPES_results_tperp0.065/` | `plots/Job5_decision_sheet.pdf` (one row per V_CoTa: A(k, E_F) at h=0, the 0/60/120° cuts, AMR at φ=0 and 90°); `Job5_AMR_vs_V.pdf`; `Job5_metrics_vs_V.pdf`; `job5_Vscan_summary.csv`. Optional `--exp-phi0`/`--exp-phi90` (experimental files kept outside the repo; `--theta-offset`, default −90) add the experiment and report Pearson r and RMS difference per V |
+| `plot_job5_Vscan.py` (`--job 5` default, `--job 6`) | `job5_Vscan_AMR_results_tperp0.065/` + `job5_Vscan_ARPES_results_tperp0.065/` (Job 6: `job6_dressedCo_*_results_tperp0.065/`) | `plots/JobN_decision_sheet.pdf` (one row per V_CoTa: A(k, E_F) at h=0, the 0/60/120° cuts, AMR at φ=0 and 90°); `JobN_ARPES_vs_V.pdf` (large ARPES panels, one colour scale per column: A(k, E_F), a zoom on one K_Co corner, the Co-only map for Job 6, the 0° cut); `JobN_AMR_vs_V.pdf`; `JobN_metrics_vs_V.pdf`; `jobN_Vscan_summary.csv` (Job 6 adds `mu_Co` from both runs and warns if they differ). Sbatch: `plot_job5_Vscan.sbatch`, `plot_job6_Vscan.sbatch`. Optional `--exp-phi0`/`--exp-phi90` (experimental files kept outside the repo; `--theta-offset`, default −90) add the experiment and report Pearson r and RMS difference per V |
 | `plot_zfAMR.py` | `no_sat_Under90_…` folders under `/home/amsalda/Co3rd_Ta_S2/zfAMR_results_<TAG>/` | per-χ/φ zfAMR overlays. Applies `THETA_OFFSET_DEG = -90` (simulation 148° ↔ experiment 58°) |
 | `plot_peaks.py` | `zfAMR_results_<TAG>/` if present, else `zfAMR_FC_results/theta_correct_no_sat_under90/` (or a CLI path, e.g. a χ-sweep folder) | Phase 1: peak tracking vs φ, tensor decomposition, Fourier harmonics, cross-χ summaries |
 | `plot_chi_sweep.py` | `chi_sweep_results_<TAG>/` | Phase 2A: 4-peak position/amplitude vs χ, harmonics, heatmap, DOS/spin diagnostics |
@@ -145,7 +158,8 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
 | `___paper_results/` | copies for the ARPES manuscript | mixed | 0 | the two `no_V_CoTa` plots are t⊥=0.065 (canonical); `Summary_DoubleVHS_…_20261201_003642` is the t⊥=0.15 version |
 | `*_<TAG>/`, e.g. `*_tperp0.065_V0.07/` (Job 1/2/3, KMKtag, zfAMR, χ sweep) | canonical code | 0.065 | canonical (0.07 provisional) | **to be produced** |
 | `job4_tperp_scan_results_V<V_CoTa>/` | Job 4 | scanned | canonical | **to be produced** |
-| `job5_Vscan_AMR_results_tperp0.065/`, `job5_Vscan_ARPES_results_tperp0.065/` | Job 5 | 0.065 | scanned | **to be produced** |
+| `job5_Vscan_AMR_results_tperp0.065/`, `job5_Vscan_ARPES_results_tperp0.065/` | Job 5 | 0.065 | scanned | done 2026-12-06 (ARPES npz on the cluster); μ_Co not re-tuned |
+| `job6_dressedCo_AMR_results_tperp0.065/`, `job6_dressedCo_ARPES_results_tperp0.065/` | Job 6 | 0.065 | scanned, μ_Co re-tuned | **to be produced** |
 
 ## 5. Running on the cluster
 
@@ -157,12 +171,13 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
 * Memory (measured at L = 30): one Job 1/Job 4 worker peaks at 2.4 GB, so 15 workers ≈ 36 GB of the 60 GB requested;
   one Job 2/3 worker peaks at 0.9 GB (4 workers ≈ 4 GB of 32 GB). The ARPES plotters peak above 6 GB and request 32 GB;
   `plot_job1` and `plot_job4` request 20 GB. The group limit is 60 GB per job.
-* **Recommended order:** run Job 5 first (`bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5`), choose V_CoTa from
-  `Job5_decision_sheet.pdf` / `job5_Vscan_summary.csv` (rerun `plot_job5_Vscan.py` with the experimental curves for
-  correlations), set `V_COTA_DEFAULT` in `canonical_params.py`, then run Jobs 1 → 4 (`bash .../submit_pipeline.sh`).
+* **Recommended order:** Job 5 is done. Run Job 6 (`bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6`), choose
+  V_CoTa and its re-tuned `mu_Co` from `Job6_decision_sheet.pdf` / `job6_Vscan_summary.csv` (rerun
+  `plot_job5_Vscan.py --job 6` with the experimental curves for correlations), make them canonical, then run
+  Jobs 1 → 4 (`bash .../submit_pipeline.sh`).
 * **`submit_pipeline.sh`** submits the jobs you list (default 1 2 3 4) in that order, chained with SLURM dependencies,
   each followed by its plotter; each step starts when the previous one has ended, which keeps the group under
-  300 CPUs. Job 5 submits its AMR and ARPES parts together (176 CPUs). `DRYRUN=1` previews, `NOPLOT=1` skips the
+  300 CPUs. Jobs 5 and 6 submit their AMR and ARPES parts together (176 and 132 CPUs). `DRYRUN=1` previews, `NOPLOT=1` skips the
   plotters, `DEP=afterok` stops the chain if a task fails, `V_COTA=<value>` runs Jobs 1–4 at another V_CoTa.
 * Output paths are **hardcoded absolute cluster paths** (`/home/amsalda/Co3rd_Ta_S2/...`). `main.py` and `chi_sweep.py`
   write relative to the working directory.
@@ -185,8 +200,11 @@ Fermi level and along the superlattice $K_\text{Co}$–$M_\text{Co}$–$K'_\text
 
 ## 8. Known issues and open checks
 
-* Choose V_CoTa from Job 5 (ideally with the experimental curves passed to `plot_job5_Vscan.py`), set
-  `V_COTA_DEFAULT` in `canonical_params.py`, then produce the canonical Job 1–4 runs.
+* Choose V_CoTa and the re-tuned `mu_Co` from Job 6 (ideally with the experimental curves passed to
+  `plot_job5_Vscan.py --job 6`). `canonical_params.py` does not hold `mu_Co` yet: add `MU_CO` there and import it in
+  Jobs 1–4 before producing the canonical runs.
+* The Job 6 criterion (equal Co filling at h = 0) is one choice. At V = 0.07 it needs a 14.7 meV re-tune; matching the
+  Co band-bottom energy instead needs 16.0 meV, matching the Co band centre 11.8 meV.
 * $t_\perp$ treatment: implemented as Job 4 (scan + 5-point Gauss–Legendre $k_z$ average with $t_\perp(0)$ = 0.15), now at the
   canonical V_CoTa ≠ 0; results pending.
 * `THETA_OFFSET_DEG = -90` in `plot_zfAMR.py`/`plot_peaks.py` aligns simulation and experiment. It needs a geometric
@@ -207,3 +225,4 @@ The snapshot commits of 2026-12-06 add every script and SLURM file that produced
 plus this README and `.gitignore`. They are tagged `snapshot-2026-12-06`.
 The canonical switch (V_CoTa = 0, bare t⊥ = 0.065) and Job 4 (t⊥ scan) were added in the commits that follow that tag.
 V_CoTa was then reinstated (`canonical_params.py`, provisional 0.07 eV) and Job 5 (V_CoTa scan of ARPES + AMR) was added.
+Job 5 (2026-12-06) showed that V also shifts the Co level; Job 6 and `co_level.py` (2026-12-07) scan V at a fixed dressed Co level.
