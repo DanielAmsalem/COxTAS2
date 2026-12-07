@@ -7,8 +7,7 @@
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: V_CoTa scan at fixed dressed Co level
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # Jobs 1 -> 2 -> 3 -> 4 at the canonical V
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
-#   V_COTA=0.0525 MU_CO=<value> bash .../submit_pipeline.sh 1 2 3 4   # one-off V_CoTa (mu_Co depends on V: give both)
-#   MU_CO=-0.124 bash .../submit_pipeline.sh 5                    # Job 5 at a fixed mu_Co = 2 t_Co (Luo et al. J = 0 value)
+#   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
 #   DRYRUN=1 bash .../submit_pipeline.sh 5 1 2 3 4               # show what would be submitted
 #   NOPLOT=1 bash ...                                            # compute jobs only
 #   DEP=afterok bash ...                                         # see "Chaining" below
@@ -95,8 +94,6 @@ done
 
 v_default=$(sed -n 's/^V_COTA_DEFAULT *= *\([0-9.eE+-]*\).*/\1/p' canonical_params.py)
 echo "Canonical V_CoTa for Jobs 1-4: ${V_COTA:-$v_default} eV$( [ -n "${V_COTA:-}" ] && echo ' (from the V_COTA environment variable)' || echo ' (canonical_params.py)')"
-mu_default=$(sed -n 's/^MU_CO_DEFAULT *= *\([0-9.eE+-]*\).*/\1/p' canonical_params.py)
-echo "Canonical mu_Co for Jobs 1-5: ${MU_CO:-$mu_default} eV$( [ -n "${MU_CO:-}" ] && echo ' (from the MU_CO environment variable)' || echo ' (canonical_params.py)'); t_Co and J_Co from canonical_params.py"
 echo
 
 # --- Submit in order ---

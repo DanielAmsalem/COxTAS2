@@ -23,7 +23,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
-from canonical_params import T_PERP, V_COTA, TAG, T_CO, J_CO, MU_CO, MU_CO_PAPER, J_COTA, J_COTA_UNIT, CO_TAG  # canonical t_perp / V_CoTa (canonical_params.py)
+from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 5))
 num_workers = min(max(int(total_cpus - 1), 1), 4)
@@ -53,11 +53,11 @@ BASE_PARAMS = {
     "t_Ta_inter": T_PERP,          # canonical bare Ta-Ta hopping (canonical_params.py; 0.065 eV)
     "lambda_soc": 0.2,
     "mu_Ta": 2.5 * 0.7,            # 1.75 eV
-    "t_Co": T_CO,                  # -0.062 eV (Luo et al., Nat. Commun. 2026, Eq. 1; canonical_params.py)
-    "J_Co": J_CO,                  # 0.040 eV (idem)
-    "mu_Co": MU_CO,                # bare level, dressed-level calibrated (canonical_params.py, Job 6)
+    "t_Co": -0.062 * 0.7,          # -0.0434 eV
+    "J_Co": 0.04 * 0.7,            # 0.028 eV
+    "mu_Co": 2.545 * (-0.062 * 0.7),
     "V_CoTa": V_COTA,              # canonical Co-Ta hybridization (canonical_params.py; provisional 0.07 eV until Job 5)
-    "J_CoTa": J_COTA,              # 0.280 eV
+    "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV
 }
 
 # --- V_CoTa scan (t_perp and all other parameters canonical, from canonical_params.py) ---
@@ -99,7 +99,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_ARPES_results_tperp{T_PERP:g}_{CO_TAG}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_ARPES_results_tperp{T_PERP:g}")
 out_dir = out_root / f"Job5_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

@@ -1,22 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-Dressed Co level: re-tune mu_Co so that the Co gamma band keeps the filling of the Co-only fit.
+Dressed Co level: re-tune mu_Co so that the Co gamma band keeps its V_CoTa = 0 filling.
 
 Why (Job 5 analysis, 2026-12-07): the Co-Ta hybridization V_CoTa pushes the Co level UP by
 second-order level repulsion from the mostly filled Ta band,
     eps_Co(dressed) ~ eps_Co(bare) + kappa * V_CoTa**2,   kappa ~ 2.4 eV^-1 (band centre),
                                                             ~ 3 eV^-1 (band bottom near E_F).
-The gamma pockets are shallow, so V = 0.07 eV alone (a ~15 meV shift) empties most of them and the
-circles in the Star-of-David triangles disappear. The reference mu_Co is the level of the Co-only
-3Q fit of Luo et al., Nat. Commun. 17, 3610 (2026), Eq. (1): mu = 2.545 t (MU_CO_PAPER in
-canonical_params.py). That model has no Ta, so its mu is a DRESSED level; in the joint model with
-V != 0 the bare mu_Co must be re-fitted, otherwise V and the Co level are confounded.
+The gamma pockets are shallow (their band bottom sits ~10-25 meV below E_F), so even V = 0.07 eV
+(a ~15 meV shift) cuts the Co filling from 0.34 to 0.13 per Co site and the circles in the
+Star-of-David triangles disappear. mu_Co (2.545 t_Co) was fitted at V = 0, i.e. it fixes the
+DRESSED level. With V != 0 it must be re-fitted, otherwise V and the Co level are confounded.
 
 Criterion: the Co filling at h = 0 (pristine broken_3Q) equals its value at V = V_ref (default 0)
-with the reference mu_Co (0.34 e per Co, the paper's 3Q filling, "slightly away from 3/4"). n_Co
-grows monotonically with mu_Co (the on-site energy is -mu_Co), so a bracketed bisection converges.
-At L = 30 the Co levels come in degenerate shells, so n_Co steps by up to ~0.04; the closest
-attainable filling is returned (e.g. 0.33 at V = 0.07 with the literal paper parameters).
+with the canonical mu_Co. n_Co grows monotonically with mu_Co (the on-site energy is -mu_Co), so a
+bracketed bisection converges; finite-size level crossings make n_Co step in ~0.002 increments
+at L = 30, hence the tolerance.
 
 Used by job6_dressedCo_AMR.py and job6_dressedCo_ARPES.py. Both scripts calibrate with their own
 (identical) h = 0 Hamiltonian; plot_job5_Vscan.py --job 6 checks that the two mu_Co agree.
