@@ -19,7 +19,7 @@ import matplotlib.gridspec as gridspec
 from scipy.linalg import eigh
 import concurrent.futures
 from pathlib import Path
-from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
+from canonical_params import T_PERP, V_COTA, TAG, T_CO, J_CO, MU_CO, MU_CO_PAPER, J_COTA, J_COTA_UNIT, CO_TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 # --- Setup Output Directory ---
 output_dir = Path(f"JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_{TAG}")  # canonical (canonical_params.py)
@@ -43,13 +43,13 @@ lambda_soc = 0.2
 mu_Ta = 2.5 * t_Ta_intra
 
 # --- Cobalt (Co) Parameters ---
-t_Co = -0.062 * t_Ta_intra
-J_Co = 0.04 * t_Ta_intra
-mu_Co = 2.545 * t_Co
+t_Co = T_CO  # -0.062 eV (Luo et al., Nat. Commun. 2026, Eq. 1; canonical_params.py)
+J_Co = J_CO  # 0.040 eV (idem)
+mu_Co = MU_CO  # bare level, dressed-level calibrated (canonical_params.py, Job 6)
 
 # --- Coupling Parameters ---
 V_CoTa = V_COTA  # canonical (canonical_params.py; provisional 0.07 = 0.1 * t_Ta_intra until Job 5)
-J_CoTa = 10 * J_Co
+J_CoTa = J_COTA  # 0.280 eV, fixed (canonical_params.py)
 
 # --- ARPES Grid & Resolution Parameters ---
 eta = 0.015

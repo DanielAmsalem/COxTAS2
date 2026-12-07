@@ -20,14 +20,14 @@ import sys
 import csv
 import json
 from pathlib import Path
-from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
+from canonical_params import T_PERP, V_COTA, TAG, T_CO, J_CO, MU_CO, MU_CO_PAPER, J_COTA, J_COTA_UNIT, CO_TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(f"/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V{V_COTA:g}")
+ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(f"/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V{V_COTA:g}_{CO_TAG}")
 REF_TPERP = 0.065          # canonical bare t_perp
 UNIFORM_TPERP = 0.15       # measured kz = 0 value, used uniformly (for comparison only)
 PHIS = (0.0, 90.0)

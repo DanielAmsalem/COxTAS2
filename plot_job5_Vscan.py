@@ -35,7 +35,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from canonical_params import T_PERP
+from canonical_params import T_PERP, T_CO, CO_TAG
 
 T1 = 0.7  # t_Ta_intra, for V / t1 labels
 CUT_COLORS = {"0": "#FFD700", "60": "#00FFFF", "120": "#00FF00"}
@@ -54,8 +54,9 @@ def parse_args():
     base = "/home/amsalda/Co3rd_Ta_S2"
     names = {5: ("job5_Vscan_AMR_results", "job5_Vscan_ARPES_results"),
              6: ("job6_dressedCo_AMR_results", "job6_dressedCo_ARPES_results")}[args.job]
-    args.amr_root = args.amr_root or f"{base}/{names[0]}_tperp{T_PERP:g}"
-    args.arpes_root = args.arpes_root or f"{base}/{names[1]}_tperp{T_PERP:g}"
+    sfx = f"_tperp{T_PERP:g}_{CO_TAG}" if args.job == 5 else f"_tperp{T_PERP:g}_tCo{abs(T_CO):g}"
+    args.amr_root = args.amr_root or f"{base}/{names[0]}{sfx}"
+    args.arpes_root = args.arpes_root or f"{base}/{names[1]}{sfx}"
     return args
 
 
