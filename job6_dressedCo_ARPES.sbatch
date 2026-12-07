@@ -1,19 +1,18 @@
 #!/bin/bash
 
 ##################################################################################################
-### JOB 6 (ARPES part): V_CoTa scan at a FIXED DRESSED Co LEVEL (mu_Co re-tuned per V, co_level.py),
-###        vector spin-ARPES + Co-only A_Co(k, E_F); same 6 V values as the AMR part
-###        snapshots per V: h = 0 (compare with ARPES at E_F) + 40 T at 0 / 42 / 130 deg
-### Total Cluster Usage: 6 tasks * 5 CPUs = 30 CPUs (<= 300 CPUs)
-### Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of the 32 GB requested per task
+### JOB 6 (ARPES part): canonical model with the dressed-level mu_Co = -0.0957 eV, vector spin-ARPES
+###        + Co-only A_Co(k, E_F); snapshots h = 0 (compare with ARPES at E_F) + 40 T at 0 / 42 / 130 deg
+### Total Cluster Usage: 1 task * 5 CPUs (<= 300 CPUs)
+### Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of the 32 GB requested
 ##################################################################################################
 
 #SBATCH --partition=cpu
 #SBATCH --qos=ymeir
 #SBATCH --constraint=cpu256
-#SBATCH --time=0-03:00:00
+#SBATCH --time=0-02:00:00
 #SBATCH --job-name=Job6_dCo_ARPES
-#SBATCH --array=1-6
+#SBATCH --array=1-1
 #SBATCH --output=/home/amsalda/Co3rd_Ta_S2/jobs/job6_dressedCo_ARPES-%A_%a.out
 #SBATCH --gpus=0
 

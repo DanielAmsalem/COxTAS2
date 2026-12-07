@@ -4,7 +4,7 @@
 # SLURM dependencies, each followed by its plotter. Run it on the cluster:
 #
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5          # Job 5: V_CoTa scan (canonical mu_Co)
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: V_CoTa scan at fixed dressed Co level
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: canonical model with mu_Co = -0.0957 eV
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # Jobs 1 -> 2 -> 3 -> 4 at the canonical V
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
 #   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
@@ -29,7 +29,7 @@
 #   Job 5  job5_Vscan_AMR.sbatch          8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
 #          job5_Vscan_ARPES.sbatch        8 tasks x  5 CPUs =  40 CPUs, 32 GB/task  (together 176)
 #   Job 6  job6_dressedCo_AMR.sbatch      6 tasks x 17 CPUs = 102 CPUs, 60 GB/task
-#          job6_dressedCo_ARPES.sbatch    6 tasks x  5 CPUs =  30 CPUs, 32 GB/task  (together 132)
+#          job6_dressedCo_ARPES.sbatch    1 task  x  5 CPUs =   5 CPUs, 32 GB       (together 107)
 # =============================================================================
 set -euo pipefail
 
@@ -55,7 +55,7 @@ plot_sbatch() {
         3) echo plot_job3_ARPES_hz.sbatch ;;
         4) echo plot_job4_tperp_scan.sbatch ;;
         5) echo plot_job5_Vscan.sbatch ;;
-        6) echo plot_job6_Vscan.sbatch ;;
+        6) echo plot_job6.sbatch ;;
     esac
 }
 
@@ -82,7 +82,6 @@ JOBS=("$@")
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
     sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5 6)"; exit 1; }
-    [ "$j" = 6 ] && [ ! -f co_level.py ] && { echo "Missing $WORKDIR/co_level.py (needed by Job 6) -- deploy it first"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do

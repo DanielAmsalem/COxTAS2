@@ -16,8 +16,9 @@ with the canonical mu_Co. n_Co grows monotonically with mu_Co (the on-site energ
 bracketed bisection converges; finite-size level crossings make n_Co step in ~0.002 increments
 at L = 30, hence the tolerance.
 
-Used by job6_dressedCo_AMR.py and job6_dressedCo_ARPES.py. Both scripts calibrate with their own
-(identical) h = 0 Hamiltonian; plot_job5_Vscan.py --job 6 checks that the two mu_Co agree.
+Not called by any job. It documents how MU_CO_DRESSED = -0.0957 eV (canonical_params.py, Job 6) was
+found: the Co filling at h = 0 for V = 0.07 equals its V = 0 value (0.337 vs 0.340 e per Co at L = 30).
+To redo it, pass a function that builds the h = 0 Hamiltonian, e.g. job5_Vscan_ARPES.build_hamiltonian.
 """
 import numpy as np
 from scipy.linalg import eigh

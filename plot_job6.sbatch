@@ -5,13 +5,13 @@
 #SBATCH --constraint=cpu256
 #SBATCH --time=0-00:30:00
 #SBATCH --job-name=Plot_Job6
-#SBATCH --output=/home/amsalda/Co3rd_Ta_S2/jobs/plot_job6_Vscan-%J.out
+#SBATCH --output=/home/amsalda/Co3rd_Ta_S2/jobs/plot_job6-%J.out
 #SBATCH --gpus=0
 
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-# Memory: renders many 2D maps (like plot_job2_ARPES, which peaks above 6 GB); 32 GB leaves ample headroom
-#SBATCH --mem=32G
+# Memory: 2 ARPES npz files (300 x 300 maps + cuts) and 84 small JSON files; 16 GB leaves ample headroom
+#SBATCH --mem=16G
 #SBATCH --mail-user=amsalda@post.bgu.ac.il
 #SBATCH --mail-type=END
 #SBATCH --chdir=/home/amsalda/Co3rd_Ta_S2
@@ -30,4 +30,6 @@ source activate my_env
 # (two columns: angle in deg, resistance; add --theta-offset <deg> if the frame differs from -90)
 EXP_ARGS=""
 
-/home/amsalda/.conda/envs/my_env/bin/python /home/amsalda/Co3rd_Ta_S2/plot_job5_Vscan.py --job 6 $EXP_ARGS
+for SNAP in h0_ref h40_th130; do
+    /home/amsalda/.conda/envs/my_env/bin/python /home/amsalda/Co3rd_Ta_S2/plot_job6.py --snapshot $SNAP $EXP_ARGS
+done

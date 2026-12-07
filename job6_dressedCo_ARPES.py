@@ -5,17 +5,15 @@ import datetime
 import concurrent.futures
 
 """
-JOB 6 (ARPES part): V_CoTa SCAN AT A FIXED DRESSED Co LEVEL -- VECTOR SPIN-ARPES (A, Sx, Sy, Sz)
-Same V_CoTa values as job6_dressedCo_AMR.py; mu_Co re-tuned per V (co_level.py) so the Co filling at
-h = 0 equals its V = 0 value; everything else canonical (canonical_params.py).
-Per V_CoTa, the same 4 snapshots as Job 2 (bare Zeeman on for h != 0):
+JOB 6 (ARPES part): CANONICAL MODEL WITH THE DRESSED-LEVEL mu_Co -- VECTOR SPIN-ARPES (A, Sx, Sy, Sz)
+Everything as in Job 2 'full' except mu_Co = MU_CO_DRESSED = -0.0957 eV (canonical_params.py).
+The same 4 snapshots as Job 2 (bare Zeeman on for h != 0):
     h0_ref (h = 0, compared with ARPES at E_F), h40_th0 (AMR trough), h40_th42 (ripple R2),
     h40_th130 (main peak).
 2D A(k, E_F) on a 300 x 300 grid, the Co-only map A_2D_Co (gamma pockets), and the three
 K_co - M_co - K'_co cuts (0, 60, 120 deg).
-6 tasks * 5 CPUs = 30 CPUs. Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of 32 GB.
-Output: /home/amsalda/Co3rd_Ta_S2/job6_dressedCo_ARPES_results_tperp<t_perp>/Job6_V<value>/ARPES_V<value>_<snapshot>.npz
-        + co_level_calibration.json
+1 task * 5 CPUs. Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of 32 GB.
+Output: /home/amsalda/Co3rd_Ta_S2/job6_dressedCo_ARPES_results_<TAG>_muCo0.0957/Job6_dressed/ARPES_dressed_<snapshot>.npz
 """
 
 # --- Setup SLURM Thread Allocation BEFORE NUMPY ---
@@ -26,7 +24,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
-from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
+from canonical_params import T_PERP, V_COTA, TAG, MU_CO_DRESSED  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 5))
 num_workers = min(max(int(total_cpus - 1), 1), 4)
@@ -63,10 +61,8 @@ BASE_PARAMS = {
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV
 }
 
-# --- Job 6: V_CoTa scan at a FIXED DRESSED Co LEVEL (mu_Co re-tuned per task, co_level.py) ---
-V_OVER_T1 = [0.0, 0.05, 0.075, 0.10, 0.125, 0.15]                       # V_CoTa / t1
-V_SCAN = [round(x * BASE_PARAMS["t_Ta_intra"], 6) for x in V_OVER_T1]   # 0, 0.035, 0.0525, 0.07, 0.0875, 0.105 eV
-ABLATION_LIST = [(f"V{v:.4f}", {"V_CoTa": v}) for v in V_SCAN]   # 1-to-1 with #SBATCH --array=1-6
+# --- Job 6: canonical model with the dressed-level mu_Co ---
+ABLATION_LIST = [("dressed", {"mu_Co": MU_CO_DRESSED})]   # -0.0957 eV; 1 task (#SBATCH --array=1)
 
 # --- Field Snapshots (Fixed chi = 100.0, h = 40.0 T + h = 0 T Reference) ---
 chi_val = 100.0
@@ -102,7 +98,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job6_dressedCo_ARPES_results_tperp{T_PERP:g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job6_dressedCo_ARPES_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
 out_dir = out_root / f"Job6_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -507,25 +503,9 @@ def compute_snapshot(snap_tag, h_tesla, theta_deg):
     return snap_tag, px_max, py_max, pz_max
 
 
-def compute_snapshot_with_params(params, snap_tag, h_tesla, theta_deg):
-    """Worker entry point: receives the calibrated parameters explicitly (any start method)."""
-    ACTIVE_PARAMS.clear()
-    ACTIVE_PARAMS.update(params)
-    return compute_snapshot(snap_tag, h_tesla, theta_deg)
-
-
 if __name__ == "__main__":
-    # --- Job 6: re-tune mu_Co so the Co filling at h = 0 equals its V_CoTa = 0 value ---
-    import json
-    from co_level import calibrate_mu_co
-    _co_rows = np.r_[N_Ta_sites:N_sites, N_sites + N_Ta_sites:2 * N_sites]
-    _mu, CO_LEVEL_INFO = calibrate_mu_co(
-        lambda P: build_hamiltonian(BASE_SPINS, 0.0, 0.0, P), ACTIVE_PARAMS, _co_rows, N_Co_sites)
-    ACTIVE_PARAMS["mu_Co"] = _mu
-    with open(out_dir / "co_level_calibration.json", "w") as f:
-        json.dump(CO_LEVEL_INFO, f, indent=2)
     with open(out_dir / "parameters.txt", "w") as f:
-        f.write(f"=== Job 6 (ARPES): V_CoTa scan at fixed dressed Co level ({assigned_variant}) ===\n")
+        f.write(f"=== Job 6 (ARPES): canonical model, dressed-level mu_Co, vector spin-ARPES ({assigned_variant}) ===\n")
         f.write(f"Timestamp: {run_name_0}\n")
         f.write(f"chi={chi_val}, eta={eta}, k_res_2D={k_res_2D}, k_res_1D={k_res_1D}, E_res={E_res}\n")
         f.write(f"Electronic Zeeman: Enabled (+0.5 * g * mu_B * h(theta) . sigma)\n")
@@ -535,7 +515,7 @@ if __name__ == "__main__":
             f.write(f"  {k} = {v}\n")
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=num_workers) as executor:
-        futures = [executor.submit(compute_snapshot_with_params, dict(ACTIVE_PARAMS), *snap) for snap in SNAPSHOTS]
+        futures = [executor.submit(compute_snapshot, *snap) for snap in SNAPSHOTS]
         for fut in concurrent.futures.as_completed(futures):
             try:
                 fut.result()

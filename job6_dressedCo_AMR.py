@@ -6,23 +6,22 @@ import concurrent.futures
 import json
 
 """
-JOB 6 (AMR part): V_CoTa SCAN AT A FIXED DRESSED Co LEVEL -- T=0 zfAMR, NO ZEEMAN, NO RASHBA
-Job 5 showed that V_CoTa does two things at once: it couples the Co and Ta channels (needed by the
-zfAMR) AND it pushes the Co level up by level repulsion (~ 2.4-3 eV^-1 * V^2), which empties the
-shallow gamma pockets (n_Co 0.34 -> 0.13 at V = 0.07) and erases the circles in the Star-of-David
-triangles. Job 6 separates the two: for every V_CoTa, mu_Co is re-tuned (co_level.py) so that the Co
-filling at h = 0 equals its V = 0 value; everything else is canonical (canonical_params.py, Job 1
-BASE_PARAMS) at the flagship canting point h = 40 T, chi = 100; phi = 0..90 deg; 45 angles mirrored.
+JOB 6 (AMR part): CANONICAL MODEL WITH THE DRESSED-LEVEL mu_Co -- T=0 zfAMR, NO ZEEMAN, NO RASHBA
+Everything as in Job 1 'full' (t_perp, V_CoTa from canonical_params.py; all other BASE_PARAMS as in
+Job 1) except mu_Co = MU_CO_DRESSED = -0.0957 eV (canonical_params.py) instead of 2.545 t_Co = -0.1105 eV.
 
-Tasks: 6 values, V_CoTa / t1 = 0, 0.05, 0.075, 0.10, 0.125, 0.15 (0 ... 0.105 eV); V = 0 is the anchor.
-6 tasks * 17 CPUs = 102 CPUs; with the ARPES part (6 * 5 = 30) 132 CPUs (<= 300).
+Why: V_CoTa = 0.07 pushes the Co level up by level repulsion from the Ta band (~12-16 meV), which empties
+the shallow gamma pockets (0.34 -> 0.13 e per Co at h = 0) and removes the circles in the Star-of-David
+triangles. mu_Co = -0.0957 eV restores the V = 0 Co filling (0.337 e per Co) and Fermi surface. This job
+gives the zfAMR at that point for comparison with the canonical Job 1 results (plot_job6.py).
+
+Tasks: Job 1's six 'full' points, h = 11, 40 T x chi = 1, 10, 100; phi = 0..90 deg; 45 angles mirrored.
+6 tasks * 17 CPUs = 102 CPUs; with the ARPES part (1 * 5) 107 CPUs (<= 300).
 Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of 60 GB per task.
-Extra cost: the mu_Co calibration (up to ~12 h = 0 diagonalizations, single-threaded) before the pool.
 
-Output per task (Job 1 JSON schema + n_Ta/n_Co per theta; metadata.active_params.mu_Co = re-tuned value):
-  /home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_tperp<t_perp>/Job6_V<value>_broken_3Q_eta0.015_h40.0_chi100/
-  + co_level_calibration.json (target filling, bisection steps, final mu_Co)
-Plot with plot_job5_Vscan.py --job 6 (AMR + ARPES side by side, optional experimental overlay).
+Output per task (Job 1 JSON schema + n_Ta_per_site / n_Co_per_site per theta; metadata.mu_Co):
+  /home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_<TAG>_muCo0.0957/Job6_dressed_broken_3Q_eta0.015_h<h>_chi<chi>/
+Plot with plot_job6.py (against Job 1 'full' and Job 2 'full'; optional experimental overlay).
 """
 
 # --- Setup SLURM Worker and Thread Allocation BEFORE NUMPY ---
@@ -33,7 +32,7 @@ os.environ["MKL_NUM_THREADS"] = "1"
 import numpy as np
 from scipy.linalg import eigh
 from pathlib import Path
-from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
+from canonical_params import T_PERP, V_COTA, TAG, MU_CO_DRESSED  # canonical t_perp / V_CoTa (canonical_params.py)
 
 total_cpus = int(os.environ.get("SLURM_CPUS_PER_TASK", 17))
 # Hard-cap workers to 15 to prevent 60GB OOM crashes (15 * ~3GB = ~45GB)
@@ -66,12 +65,9 @@ BASE_PARAMS = {
     "J_CoTa": 10.0 * (0.04 * 0.7), # 0.280 eV (explicitly decoupled from J_Co so no_J_Co keeps J_CoTa fixed!)
 }
 
-# --- Job 6: V_CoTa scan at a FIXED DRESSED Co LEVEL (mu_Co re-tuned per task, co_level.py) ---
-V_OVER_T1 = [0.0, 0.05, 0.075, 0.10, 0.125, 0.15]                       # V_CoTa / t1
-V_SCAN = [round(x * BASE_PARAMS["t_Ta_intra"], 6) for x in V_OVER_T1]   # 0, 0.035, 0.0525, 0.07, 0.0875, 0.105 eV
-H_SCAN, CHI_SCAN = 40.0, 100.0
-ALL_TASKS = [(f"V{v:.4f}", H_SCAN, CHI_SCAN) for v in V_SCAN]
-ABLATION_OVERRIDES = {name: {"V_CoTa": v} for (name, _, _), v in zip(ALL_TASKS, V_SCAN)}
+# --- Job 6: canonical model with the dressed-level mu_Co at Job 1's six 'full' points ---
+ALL_TASKS = [("dressed", h, chi) for h in (11.0, 40.0) for chi in (1.0, 10.0, 100.0)]   # #SBATCH --array=1-6
+ABLATION_OVERRIDES = {"dressed": {"mu_Co": MU_CO_DRESSED}}                               # -0.0957 eV
 
 # --- Transport & Angle Parameters ---
 eta_0 = 0.015
@@ -98,7 +94,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_tperp{T_PERP:g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
 out_dir = out_root / f"Job6_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -624,27 +620,10 @@ def run_single_theta(theta):
     return theta, phi_results
 
 
-def run_single_theta_with_params(theta, params):
-    """Worker entry point: receives the calibrated parameters explicitly, so the re-tuned mu_Co
-    reaches the workers under any multiprocessing start method (fork, spawn or forkserver)."""
-    ACTIVE_PARAMS.clear()
-    ACTIVE_PARAMS.update(params)
-    return run_single_theta(theta)
-
-
 if __name__ == "__main__":
-    # --- Job 6: re-tune mu_Co so the Co filling at h = 0 equals its V_CoTa = 0 value ---
-    import numpy as _np
-    from co_level import calibrate_mu_co
-    _co_rows = _np.r_[CO_SLICES[0], CO_SLICES[1]]
-    _mu, CO_LEVEL_INFO = calibrate_mu_co(
-        lambda P: build_electronic_matrices(BASE_SPINS, P)[0], ACTIVE_PARAMS, _co_rows, N_Co_sites)
-    ACTIVE_PARAMS["mu_Co"] = _mu
-    with open(out_dir / "co_level_calibration.json", "w") as f:
-        json.dump(CO_LEVEL_INFO, f, indent=2)
     params_file = out_dir / "parameters.txt"
     with open(params_file, "w") as f:
-        f.write(f"=== Job 6 (AMR): V_CoTa scan at fixed dressed Co level ({assigned_variant}, {cfg_type}) ===\n")
+        f.write(f"=== Job 6 (AMR): canonical model, dressed-level mu_Co ({assigned_variant}, {cfg_type}) ===\n")
         f.write(f"Timestamp: {run_name_0}\n")
         f.write(f"h_tesla={assigned_h}, chi={assigned_chi}, eta_0={eta_0}, L={L}\n")
         f.write(f"Rashba=0.0, Electronic_Zeeman=0.0\n")
@@ -665,7 +644,7 @@ if __name__ == "__main__":
     )
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=num_workers) as executor:
-        futures = [executor.submit(run_single_theta_with_params, th, dict(ACTIVE_PARAMS)) for th in theta_vals_half]
+        futures = [executor.submit(run_single_theta, th) for th in theta_vals_half]
         for future in concurrent.futures.as_completed(futures):
             completed += 1
             try:
@@ -686,7 +665,6 @@ if __name__ == "__main__":
                 "t_perp": float(ACTIVE_PARAMS["t_Ta_inter"]),
                 "V_CoTa": float(ACTIVE_PARAMS["V_CoTa"]),
                 "mu_Co": float(ACTIVE_PARAMS["mu_Co"]),
-                "mu_Co_calibration": CO_LEVEL_INFO,
                 "overrides": ABLATION_OVERRIDES[assigned_variant],
                 "active_params": ACTIVE_PARAMS,
                 "phase": cfg_type,

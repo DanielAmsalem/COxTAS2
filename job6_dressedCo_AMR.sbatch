@@ -1,17 +1,16 @@
 #!/bin/bash
 
 ##################################################################################################
-### JOB 6 (AMR part): V_CoTa scan at a FIXED DRESSED Co LEVEL (mu_Co re-tuned per V, co_level.py),
-###        T=0 zfAMR at h = 40 T, chi = 100; 6 values: V_CoTa / t1 = 0, 0.05, 0.075, 0.10, 0.125, 0.15
-### Peak CPU Usage: 6 tasks * 17 CPUs = 102 CPUs; with the ARPES part (30 CPUs) 132 CPUs (<= 300)
+### JOB 6 (AMR part): canonical model with the dressed-level mu_Co = -0.0957 eV (canonical_params.py,
+###        MU_CO_DRESSED) instead of 2.545 t_Co; Job 1's six 'full' points h = 11, 40 T x chi = 1, 10, 100
+### Peak CPU Usage: 6 tasks * 17 CPUs = 102 CPUs; with the ARPES part (5 CPUs) 107 CPUs (<= 300)
 ### Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of the 60 GB requested per task
-### Time: as Job 5 plus the mu_Co calibration (up to ~12 single-threaded h = 0 diagonalizations)
 ##################################################################################################
 
 #SBATCH --partition=cpu
 #SBATCH --qos=ymeir
 #SBATCH --constraint=cpu256
-#SBATCH --time=0-08:00:00
+#SBATCH --time=0-06:00:00
 #SBATCH --job-name=Job6_dCo_AMR
 #SBATCH --array=1-6
 #SBATCH --output=/home/amsalda/Co3rd_Ta_S2/jobs/job6_dressedCo_AMR-%A_%a.out

@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-Job 5 / Job 6 plotter: choose V_CoTa by looking at ARPES and zfAMR side by side.
+Job 5 plotter: choose V_CoTa by looking at ARPES and zfAMR side by side (V_CoTa scan at the canonical mu_Co).
+Its helper functions (amr, pearson, load_exp, model_in_exp_frame, K_CO) are also used by plot_job6.py.
 
-  python plot_job5_Vscan.py            # Job 5: V_CoTa scan at the canonical mu_Co
-  python plot_job5_Vscan.py --job 6    # Job 6: V_CoTa scan at a fixed dressed Co level (mu_Co re-tuned)
-
-Reads (N = 5 or 6)
-  AMR    <AMR_ROOT>/JobN_V*/results_JobN_V*_phi{0,90}.json   (job5_Vscan_AMR.py / job6_dressedCo_AMR.py)
-  ARPES  <ARPES_ROOT>/JobN_V*/ARPES_V*_h0_ref.npz             (job5_Vscan_ARPES.py / job6_dressedCo_ARPES.py)
+Reads
+  AMR    <AMR_ROOT>/Job5_V*/results_Job5_V*_phi{0,90}.json   (job5_Vscan_AMR.py)
+  ARPES  <ARPES_ROOT>/Job5_V*/ARPES_V*_h0_ref.npz             (job5_Vscan_ARPES.py)
 Writes <AMR_ROOT>/plots/
-  JobN_decision_sheet.pdf   one row per V_CoTa: A(k, E_F) | 0 / 60 / 120 deg cuts | AMR phi=0 | AMR phi=90
-  JobN_ARPES_vs_V.pdf       large ARPES panels per V_CoTa, one colour scale for all rows: A(k, E_F),
-                            Co-only A_Co(k, E_F) (Job 6 only), zoom on one K_Co corner, 0 deg cut
-  JobN_AMR_vs_V.pdf         AMR_xx(theta) for every V_CoTa at phi = 0 and 90 deg (+ experiment)
-  JobN_metrics_vs_V.pdf     peak-to-peak, main-peak angle, shape correlation, <rho_xx>, DOS(E_F), filling
-  jobN_Vscan_summary.csv    (Job 6 adds mu_Co from the AMR and ARPES runs; they must agree)
+  Job5_decision_sheet.pdf   one row per V_CoTa: A(k, E_F) | 0 / 60 / 120 deg cuts | AMR phi=0 | AMR phi=90
+  Job5_ARPES_vs_V.pdf       large ARPES panels per V_CoTa, one colour scale for all rows: A(k, E_F),
+                            zoom on one K_Co corner, 0 deg cut
+  Job5_AMR_vs_V.pdf         AMR_xx(theta) for every V_CoTa at phi = 0 and 90 deg (+ experiment)
+  Job5_metrics_vs_V.pdf     peak-to-peak, main-peak angle, shape correlation, <rho_xx>, DOS(E_F), filling
+  job5_Vscan_summary.csv
 
 Experimental overlay (optional; keep the experimental files outside the repository):
   python plot_job5_Vscan.py --exp-phi0 deviceA.csv --exp-phi90 deviceB.csv [--theta-offset -90]
@@ -43,7 +41,6 @@ CUT_COLORS = {"0": "#FFD700", "60": "#00FFFF", "120": "#00FF00"}
 
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--job", type=int, choices=(5, 6), default=5, help="5: canonical mu_Co; 6: dressed Co level")
     ap.add_argument("--amr-root", default=None, help="default: the job's AMR results folder on the cluster")
     ap.add_argument("--arpes-root", default=None, help="default: the job's ARPES results folder on the cluster")
     ap.add_argument("--exp-phi0", default=None, help="experimental zfAMR for current along phi = 0")
@@ -52,8 +49,7 @@ def parse_args():
     ap.add_argument("--ref-v", type=float, default=0.07, help="reference V_CoTa when no experiment is given")
     args = ap.parse_args()
     base = "/home/amsalda/Co3rd_Ta_S2"
-    names = {5: ("job5_Vscan_AMR_results", "job5_Vscan_ARPES_results"),
-             6: ("job6_dressedCo_AMR_results", "job6_dressedCo_ARPES_results")}[args.job]
+    names = ("job5_Vscan_AMR_results", "job5_Vscan_ARPES_results")
     args.amr_root = args.amr_root or f"{base}/{names[0]}_tperp{T_PERP:g}"
     args.arpes_root = args.arpes_root or f"{base}/{names[1]}_tperp{T_PERP:g}"
     return args
@@ -194,7 +190,7 @@ def plot_arpes_vs_v(P, A, J, ref_v, plot_dir):
 def main():
     args = parse_args()
     amr_root, arpes_root = Path(args.amr_root), Path(args.arpes_root)
-    J = args.job
+    J = 5
     A = load_amr(amr_root, J) if amr_root.exists() else {}
     P = load_arpes(arpes_root, J) if arpes_root.exists() else {}
     if not A and not P:
