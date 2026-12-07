@@ -33,7 +33,47 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from canonical_params import TAG, MU_CO_DRESSED
-from plot_job5_Vscan import amr, pearson, load_exp, model_in_exp_frame, K_CO
+
+# Helpers kept local (same definitions as in plot_job5_Vscan.py), so this plotter is self-contained.
+K_CO = 4.0 * np.pi / (3.0 * np.sqrt(3.0))   # |K_Co|: corner of the sqrt3 x sqrt3 Co Brillouin zone (a = 1)
+
+
+def amr(r):
+    r = np.asarray(r, dtype=float)
+    return 100.0 * (r - r.mean()) / r.mean()
+
+
+def pearson(a, b):
+    if np.std(a) == 0 or np.std(b) == 0:
+        return float("nan")
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+def load_exp(path):
+    rows = []
+    with open(path) as fh:
+        for line in fh:
+            line = line.split("#")[0].strip()
+            if not line:
+                continue
+            parts = line.replace(",", " ").replace(";", " ").split()
+            try:
+                th, r = float(parts[0]), float(parts[1])
+            except (ValueError, IndexError):
+                continue  # header or malformed line
+            rows.append((round(th % 360.0, 6), r))
+    if not rows:
+        raise ValueError(f"No numeric (angle, resistance) rows found in {path}")
+    arr = np.array(rows)
+    th_u = np.unique(arr[:, 0])
+    r_u = np.array([arr[arr[:, 0] == t, 1].mean() for t in th_u])
+    return th_u, amr(r_u)
+
+
+def model_in_exp_frame(theta_sim, values, offset):
+    th = (theta_sim + offset) % 360.0
+    order = np.argsort(th)
+    return th[order], values[order]
 
 BASE = "/home/amsalda/Co3rd_Ta_S2"
 H_CHI = [(h, c) for h in (11.0, 40.0) for c in (1, 10, 100)]
