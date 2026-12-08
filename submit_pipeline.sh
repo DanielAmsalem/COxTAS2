@@ -1,69 +1,63 @@
 #!/bin/bash
 # =============================================================================
-# submit_pipeline.sh -- submit COxTAS2 jobs in the order given, chained with
+# submit_pipeline.sh -- submit COxTAS2 investigations in the order given, chained with
 # SLURM dependencies, each followed by its plotter. Run it on the cluster:
 #
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 5          # Job 5: V_CoTa scan (canonical mu_Co)
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 6          # Job 6: canonical model with mu_Co = -0.0957 eV
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 7 8        # Job 7 (h scan), then Job 8 (construction)
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # Jobs 1 -> 2 -> 3 -> 4 at the canonical V
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 7 8        # investigation 7, then investigation 8
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # investigations 1 -> 2 -> 3 -> 4
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
 #   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
 #   DRYRUN=1 bash .../submit_pipeline.sh 5 1 2 3 4               # show what would be submitted
 #   NOPLOT=1 bash ...                                            # compute jobs only
 #   DEP=afterok bash ...                                         # see "Chaining" below
 #
-# Canonical t_perp and V_CoTa come from canonical_params.py (V_CoTa = 0.07 eV, chosen
-# 2026-12-07). sbatch passes the environment to the jobs, so V_COTA=... reaches every
+# Investigation N lives in investigations/investigationN/ (what each one does: investigations/README.md).
+# Its scripts import canonical_params.py from the repository root; t_perp, V_CoTa and the dressed
+# mu_Co come from there. sbatch passes the environment to the jobs, so V_COTA=... reaches every
 # script and plotter, and every output folder name carries the value.
 #
 # Chaining: each step starts when the previous step has ENDED (default DEP=afterany: even if a
-# task failed -- the jobs do not need each other's output; the chain keeps the group under the
-# 300-CPU limit). With DEP=afterok the next step starts only if every task of the previous one
-# succeeded, otherwise it stays pending (scancel it). Jobs 5 and 6 submit their AMR and ARPES parts
-# together; each plotter waits for its own job (afterany) and runs alongside the next step.
+# task failed -- the investigations do not need each other's output; the chain keeps the group under
+# the 300-CPU limit). With DEP=afterok the next step starts only if every task of the previous one
+# succeeded, otherwise it stays pending (scancel it). Investigations 5 and 6 submit their AMR and
+# ARPES parts together; each plotter waits for its own job (afterany) and runs alongside the next step.
 #
-#   Job 1  job1_ablation_spin.sbatch     14 tasks x 17 CPUs = 238 CPUs, 60 GB/task
-#   Job 2  job2_ARPES_finite_h.sbatch     9 tasks x  5 CPUs =  45 CPUs, 32 GB/task
-#   Job 3  job3_ARPES_finite_hz.sbatch    9 tasks x  5 CPUs =  45 CPUs, 32 GB/task
-#   Job 4  job4_tperp_scan.sbatch        11 tasks x 17 CPUs = 187 CPUs, 60 GB/task
-#   Job 5  job5_Vscan_AMR.sbatch          8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
-#          job5_Vscan_ARPES.sbatch        8 tasks x  5 CPUs =  40 CPUs, 32 GB/task  (together 176)
-#   Job 6  job6_dressedCo_AMR.sbatch      6 tasks x 17 CPUs = 102 CPUs, 60 GB/task
-#          job6_dressedCo_ARPES.sbatch    1 task  x  5 CPUs =   5 CPUs, 32 GB       (together 107)
-#   Job 7  job7_hscan_AMR.sbatch         12 tasks x 17 CPUs = 204 CPUs, 60 GB/task
-#   Job 8  job8_construction_AMR.sbatch  15 tasks x 17 CPUs = 255 CPUs, 60 GB/task
+#   N  sbatch file(s) in investigations/investigationN/   resources
+#   1  investigation1_ablation_AMR.sbatch                 14 tasks x 17 CPUs = 238 CPUs, 60 GB/task
+#   2  investigation2_ablation_ARPES.sbatch                9 tasks x  5 CPUs =  45 CPUs, 32 GB/task
+#   3  investigation3_ARPES_hz.sbatch                      9 tasks x  5 CPUs =  45 CPUs, 32 GB/task
+#   4  investigation4_tperp_scan.sbatch                   11 tasks x 17 CPUs = 187 CPUs, 60 GB/task
+#   5  investigation5_Vscan_AMR.sbatch                     8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
+#      investigation5_Vscan_ARPES.sbatch                   8 tasks x  5 CPUs =  40 CPUs, 32 GB/task  (together 176)
+#   6  investigation6_dressedCo_AMR.sbatch                 6 tasks x 17 CPUs = 102 CPUs, 60 GB/task
+#      investigation6_dressedCo_ARPES.sbatch               1 task  x  5 CPUs =   5 CPUs, 32 GB       (together 107)
+#   7  investigation7_hscan_AMR.sbatch                    12 tasks x 17 CPUs = 204 CPUs, 60 GB/task
+#   8  investigation8_construction_AMR.sbatch             15 tasks x 17 CPUs = 255 CPUs, 60 GB/task
+#   Plotter of investigation N: investigationN_plot.sbatch (1 CPU, 16-20 GB).
 # =============================================================================
 set -euo pipefail
 
 WORKDIR=/home/amsalda/Co3rd_Ta_S2
+INV=investigations
 DEP="${DEP:-afterany}"
 
-compute_sbatch() {   # one or more sbatch files per job, space-separated
+compute_sbatch() {   # one or more sbatch files per investigation (relative to WORKDIR), space-separated
+    local d="$INV/investigation$1"
     case "$1" in
-        1) echo "job1_ablation_spin.sbatch" ;;
-        2) echo "job2_ARPES_finite_h.sbatch" ;;
-        3) echo "job3_ARPES_finite_hz.sbatch" ;;
-        4) echo "job4_tperp_scan.sbatch" ;;
-        5) echo "job5_Vscan_AMR.sbatch job5_Vscan_ARPES.sbatch" ;;
-        6) echo "job6_dressedCo_AMR.sbatch job6_dressedCo_ARPES.sbatch" ;;
-        7) echo "job7_hscan_AMR.sbatch" ;;
-        8) echo "job8_construction_AMR.sbatch" ;;
+        1) echo "$d/investigation1_ablation_AMR.sbatch" ;;
+        2) echo "$d/investigation2_ablation_ARPES.sbatch" ;;
+        3) echo "$d/investigation3_ARPES_hz.sbatch" ;;
+        4) echo "$d/investigation4_tperp_scan.sbatch" ;;
+        5) echo "$d/investigation5_Vscan_AMR.sbatch $d/investigation5_Vscan_ARPES.sbatch" ;;
+        6) echo "$d/investigation6_dressedCo_AMR.sbatch $d/investigation6_dressedCo_ARPES.sbatch" ;;
+        7) echo "$d/investigation7_hscan_AMR.sbatch" ;;
+        8) echo "$d/investigation8_construction_AMR.sbatch" ;;
         *) return 1 ;;
     esac
 }
 
 plot_sbatch() {
-    case "$1" in
-        1) echo plot_job1.sbatch ;;
-        2) echo plot_job2_ARPES.sbatch ;;
-        3) echo plot_job3_ARPES_hz.sbatch ;;
-        4) echo plot_job4_tperp_scan.sbatch ;;
-        5) echo plot_job5_Vscan.sbatch ;;
-        6) echo plot_job6.sbatch ;;
-        7) echo plot_job7.sbatch ;;
-        8) echo plot_job8.sbatch ;;
-    esac
+    echo "$INV/investigation$1/investigation$1_plot.sbatch"
 }
 
 submit() {   # submit <dependency or empty> <sbatch file>  ->  prints the job ID
@@ -72,7 +66,7 @@ submit() {   # submit <dependency or empty> <sbatch file>  ->  prints the job ID
     [ -n "$dep" ] && args+=("--dependency=$dep")
     if [ -n "${DRYRUN:-}" ]; then
         echo "  [dry run] sbatch ${args[*]} $file" >&2
-        echo "<${file%.sbatch}>"
+        echo "<$(basename "${file%.sbatch}")>"
         return
     fi
     out=$(sbatch "${args[@]}" "$file")
@@ -88,22 +82,22 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown job '$j' (valid: 1 2 3 4 5 6 7 8)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8)"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do
         [ -f "$f" ] || { echo "Missing $WORKDIR/$f -- deploy it first"; exit 1; }
-        py=$(grep -o "$WORKDIR/[A-Za-z0-9_]*\.py" "$f" | tail -n 1)
+        py=$(grep -o "$WORKDIR/[A-Za-z0-9_/]*\.py" "$f" | tail -n 1)
         [ -n "$py" ] && [ -f "$py" ] || { echo "Missing Python script for $f: ${py:-not found in sbatch}"; exit 1; }
     done
 done
 
 v_default=$(sed -n 's/^V_COTA_DEFAULT *= *\([0-9.eE+-]*\).*/\1/p' canonical_params.py)
-echo "Canonical V_CoTa for Jobs 1-4: ${V_COTA:-$v_default} eV$( [ -n "${V_COTA:-}" ] && echo ' (from the V_COTA environment variable)' || echo ' (canonical_params.py)')"
+echo "Canonical V_CoTa: ${V_COTA:-$v_default} eV$( [ -n "${V_COTA:-}" ] && echo ' (from the V_COTA environment variable)' || echo ' (canonical_params.py)')"
 echo
 
 # --- Submit in order ---
-printf "%-7s %-30s %-14s %s\n" "Step" "sbatch file" "Job ID" "Waits for"
+printf "%-7s %-42s %-14s %s\n" "Step" "sbatch file" "Job ID" "Waits for"
 prev=""
 for j in "${JOBS[@]}"; do
     dep=""
@@ -112,13 +106,13 @@ for j in "${JOBS[@]}"; do
     for sb in $(compute_sbatch "$j"); do
         jid=$(submit "$dep" "$sb")
         ids+=("$jid")
-        printf "%-7s %-30s %-14s %s\n" "Job $j" "$sb" "$jid" "${dep:-nothing (starts now)}"
+        printf "%-7s %-42s %-14s %s\n" "Inv $j" "$(basename "$sb")" "$jid" "${dep:-nothing (starts now)}"
     done
     joined=$(IFS=:; echo "${ids[*]}")
     if [ -z "${NOPLOT:-}" ]; then
         psb=$(plot_sbatch "$j")
         pid=$(submit "afterany:${joined}" "$psb")
-        printf "%-7s %-30s %-14s %s\n" "  plot" "$psb" "$pid" "afterany:${joined}"
+        printf "%-7s %-42s %-14s %s\n" "  plot" "$(basename "$psb")" "$pid" "afterany:${joined}"
     fi
     prev="$joined"
 done

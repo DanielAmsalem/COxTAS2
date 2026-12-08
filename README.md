@@ -9,7 +9,7 @@ periodic supercell, 4200 spin-resolved states) is used to compute **both**
 * **transport**: Kubo–Greenwood conductivity tensor, the zero-field anisotropic
   magnetoresistance (zfAMR) $\rho_{xx}(\theta,\phi)$, the Hall response and current-induced spin response.
 
-*Snapshot: 2026-12-06. This README documents the code as committed and the provenance of every
+*Snapshot: 2026-12-08. This README documents the code as committed and the provenance of every
 results folder. Detailed physics notes and the working plan live in the Claude project
 "Co3rdTa2S" (`co1_3tas2_project_master_documentation.md`, `claude/co1_3tas2_story_and_reorganization_plan.md`).*
 
@@ -86,7 +86,7 @@ Eq. (1) (t = −0.062, J = 0.04, μ = 2.545 t), taken in units of $t_1$. `mu_Ta`
   not V; the zfAMR fixes V. **Decision (2026-12-07): the canonical model keeps `mu_Co` = 2.545 `t_Co`**; at V = 0.07 the
   γ pockets are mostly empty and the circles are lost. **Job 6** (2026-12-07, evening) runs the same model with
   `mu_Co` = −0.0957 eV (`MU_CO_DRESSED`), the value that restores the V = 0 Co filling and the circles, at all six Job 1
-  points, so its zfAMR can be compared with the canonical one (`plot_job6.py`). Jobs 1–5 keep 2.545 `t_Co`.
+  points, so its zfAMR can be compared with the canonical one (`investigation6_plot.py`). Jobs 1–5 keep 2.545 `t_Co`.
 * **"3/4 filling".** In Luo et al. it means the γ band alone, filled up to its M-point vHs (0.5 e per Co for this sign
   of t; their 3Q fit, μ = 2.545 t, holds 0.34 e per Co, "slightly away from 3/4-filling"). `mu_Ta` was instead chosen so
   that the total filling of the joint model (occupied / all states) is 3/4: ν = 0.752 at the canonical point, h = 0.
@@ -122,25 +122,31 @@ Eq. (1) (t = −0.062, J = 0.04, μ = 2.545 t), taken in units of $t_1$. `mu_Ta`
   fast the higher harmonics (extra maxima) grow with $h$ ($A_4/A_2$ at 40 T: 0.06, 0.11, 0.38).
 * **Finite-size Hall jumps.** The $T=0$ Fermi-sea part of $\sigma_{xy}^\text{anti}$ jumps when a level of the L = 30 cluster
   crosses $E_F$ as θ varies. Where the AMR is small (Co layer alone, h ≲ 11 T) this adds spurious small maxima;
-  `plot_job7.py` / `plot_job8.py` also report the peaks of the Hall-free $\rho_{xx}$.
+  `investigation7_plot.py` / `investigation8_plot.py` also report the peaks of the Hall-free $\rho_{xx}$.
 
 ## 3. Code map
+
+Each investigation has its own folder, `investigations/investigationN/`, holding its compute script(s), their
+sbatch files and its plotter (`investigationN_plot.py` + `.sbatch`). `investigations/README.md` describes what each
+investigation asks, runs and found. Investigation N is the former Job N: result folders, figure names and log
+lines keep the `jobN` / `JobN` prefix, so the existing results stay valid. The scripts add the repository root to
+`sys.path`, so they find `canonical_params.py` from any working directory.
 
 ### 3.1 Compute scripts (cluster, SLURM)
 
 | Script | What it computes | Key settings as committed | Output (on cluster) | SLURM | Plotter |
 |---|---|---|---|---|---|
-| `job1_ablation_spin.py` | **Job 1**: T=0 zfAMR + spin response; 14 tasks = `full` (canonical) at h ∈ {11, 40} T × χ ∈ {1, 10, 100} plus 8 ablations at h=40, χ=100 (no_SOC, no_t2_t3, no_t_inter, no_V_CoTa, no_J_Co, no_Co_block, weak_J_CoTa, no_J_CoTa); φ = 0…90° in 15° steps | **t⊥, V_CoTa from `canonical_params.py`**, Zeeman off, Rashba 0, broken_3Q | `job1_ablation_spin_results_<TAG>/Job1_<variant>_broken_3Q_eta0.015_h<h>_chi<chi>/results_*_phi<phi>.json` + `parameters.txt` | `job1_ablation_spin.sbatch` (14 × 17 CPUs, 60 GB) | `plot_job1.py` |
-| `job2_ARPES_finite_h.py` | **Job 2**: vector spin-ARPES for the 9 variants (as Job 1) at h0_ref, 40 T/θ=0° (trough), 42° (ripple R2), 130° (main peak); χ=100 | canonical t⊥, V_CoTa; in-plane Zeeman on | `job2_ARPES_ablation_results_<TAG>/Job2_<variant>/*.npz` | `job2_ARPES_finite_h.sbatch` (9 × 5 CPUs, 32 GB) | `plot_job2_ARPES.py` |
-| `job3_ARPES_finite_hz.py` | **Job 3**: vector spin-ARPES for the 9 variants at $h_z$ = 0, +11, +40, −40 T; χ=100 | canonical t⊥, V_CoTa; $\sigma_z$ Zeeman on | `job3_ARPES_finite_hz_results_<TAG>/Job3_<variant>/*.npz` | `job3_ARPES_finite_hz.sbatch` (9 × 5 CPUs, 32 GB) | `plot_job3_ARPES_hz.py` |
-| `job4_tperp_scan.py` | **Job 4**: t⊥ scan at the canonical V_CoTa, h=40 T, χ=100. 11 values = the 5 Gauss–Legendre $k_z$ nodes for t⊥(k_z=0)=0.15 (0.0110, 0.0532, 0.1061, 0.1403, 0.1496) + {0, 0.03, 0.065, 0.08, 0.12, 0.15}. Generated from Job 1 (same Hamiltonian, solver and JSON schema) plus per-θ band filling `n_Ta_per_site`, `n_Co_per_site` | canonical V_CoTa, Zeeman off | `job4_tperp_scan_results_V<V_CoTa>/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job4_*_phi<phi>.json` | `job4_tperp_scan.sbatch` (11 × 17 CPUs, 60 GB) | `plot_job4_tperp_scan.py` |
-| `job5_Vscan_AMR.py` | **Job 5 (AMR)**: V_CoTa scan at canonical t⊥, h=40 T, χ=100; 8 values V/t₁ = 0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20 (0–0.14 eV). Generated from Job 4 (same solver, schema and filling diagnostics) | t⊥ = 0.065, Zeeman off | `job5_Vscan_AMR_results_tperp0.065/Job5_V<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job5_*_phi<phi>.json` | `job5_Vscan_AMR.sbatch` (8 × 17 CPUs, 60 GB) | `plot_job5_Vscan.py` |
-| `job6_dressedCo_AMR.py` | **Job 6 (AMR)**: the canonical model with the dressed-level `mu_Co` = `MU_CO_DRESSED` = −0.0957 eV (`canonical_params.py`) instead of 2.545 `t_Co`, at Job 1's six 'full' points (h = 11, 40 T × χ = 1, 10, 100), all φ. Generated from Job 5 (Job 1 solver and schema + per-θ `n_Ta_per_site`, `n_Co_per_site`) | t⊥ = 0.065, V = 0.07, Zeeman off | `job6_dressedCo_AMR_results_tperp0.065_V0.07_muCo0.0957/Job6_dressed_broken_3Q_eta0.015_h<h>_chi<chi>/results_Job6_dressed_*_phi<phi>.json` (`metadata.mu_Co`) | `job6_dressedCo_AMR.sbatch` (6 × 17 CPUs, 60 GB, 6 h) | `plot_job6.py` |
-| `job7_hscan_AMR.py` | **Job 7**: number of zfAMR peaks vs preparation field. The Job 6 model at χ = 100, h = 0, 2, 11, 30, 40, 50, 70, 100, 130, 180, 230, 300 T (c = 0 … 3.47; h = 0 is a flat control, h = 2 T the h → 0 limit), all φ | t⊥ = 0.065, V = 0.07, `mu_Co` = −0.0957, Zeeman off | `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/Job7_dressed_broken_3Q_eta0.015_h<h>_chi100/results_Job7_dressed_*_phi<phi>.json` (`metadata.c_canting`) | `job7_hscan_AMR.sbatch` (12 × 17 CPUs, 60 GB) | `plot_job7.py` |
-| `job8_construction_AMR.py` | **Job 8**: construction instead of ablation at h = 40 T, χ = 100: C1 Co layer only (both Ta layers removed) → C2 + Ta A (with $J_\text{CoTa}$; C2a without it; C2B = Ta B instead) → C3 both layers ($t_\perp$ = V = 0) → C4 + $t_\perp$ 0.016 … 0.065 (V = 0) or C5 + V 0.0175 … 0.07 ($t_\perp$ = 0; `mu_Co`(V) = 2.545 `t_Co` + κV², κ = 3.01 eV⁻¹, so the dressed Co level is fixed); plus C1 at $J_\text{Co}$ = 0.014, 0.056. A removed layer has its rows/columns cleared in H, Vx, Vy and on-site +50 eV | as listed | `job8_construction_results_tperp0.065_V0.07/Job8_<variant>_broken_3Q_eta0.015_h40.0_chi100/results_Job8_*_phi<phi>.json` (`metadata.ta_layers`) | `job8_construction_AMR.sbatch` (15 × 17 CPUs, 60 GB) | `plot_job8.py` |
-| `job6_dressedCo_ARPES.py` | **Job 6 (ARPES)**: the same model, Job 2 snapshots (h0_ref, h40_th0, h40_th42, h40_th130); the npz files also store `mu_Co` and the Co-only map `A_2D_Co` (γ pockets) | t⊥ = 0.065, V = 0.07; Zeeman on for h ≠ 0 | `job6_dressedCo_ARPES_results_tperp0.065_V0.07_muCo0.0957/Job6_dressed/ARPES_dressed_<snapshot>.npz` | `job6_dressedCo_ARPES.sbatch` (1 × 5 CPUs, 32 GB, 2 h) | `plot_job6.py` |
-| `co_level.py` | not called by any job: documents how `MU_CO_DRESSED` was found (`calibrate_mu_co`: re-tune `mu_Co` to a target Co filling; `co_filling`) | – | – | – | – |
-| `job5_Vscan_ARPES.py` | **Job 5 (ARPES)**: the same 8 V_CoTa values; Job 2 snapshots (h = 0 for comparison with ARPES at $E_F$, plus 40 T at 0/42/130°). Generated from Job 2; the npz files also store `V_CoTa`, `t_Ta_inter` | t⊥ = 0.065; Zeeman on for h ≠ 0 | `job5_Vscan_ARPES_results_tperp0.065/Job5_V<value>/ARPES_V<value>_<snapshot>.npz` | `job5_Vscan_ARPES.sbatch` (8 × 5 CPUs, 32 GB) | `plot_job5_Vscan.py` |
+| `investigation1_ablation_AMR.py` | **Investigation 1**: T=0 zfAMR + spin response; 14 tasks = `full` (canonical) at h ∈ {11, 40} T × χ ∈ {1, 10, 100} plus 8 ablations at h=40, χ=100 (no_SOC, no_t2_t3, no_t_inter, no_V_CoTa, no_J_Co, no_Co_block, weak_J_CoTa, no_J_CoTa); φ = 0…90° in 15° steps | **t⊥, V_CoTa from `canonical_params.py`**, Zeeman off, Rashba 0, broken_3Q | `job1_ablation_spin_results_<TAG>/Job1_<variant>_broken_3Q_eta0.015_h<h>_chi<chi>/results_*_phi<phi>.json` + `parameters.txt` | `investigation1_ablation_AMR.sbatch` (14 × 17 CPUs, 60 GB) | `investigation1_plot.py` |
+| `investigation2_ablation_ARPES.py` | **Investigation 2**: vector spin-ARPES for the 9 variants (as Job 1) at h0_ref, 40 T/θ=0° (trough), 42° (ripple R2), 130° (main peak); χ=100 | canonical t⊥, V_CoTa; in-plane Zeeman on | `job2_ARPES_ablation_results_<TAG>/Job2_<variant>/*.npz` | `investigation2_ablation_ARPES.sbatch` (9 × 5 CPUs, 32 GB) | `investigation2_plot.py` |
+| `investigation3_ARPES_hz.py` | **Investigation 3**: vector spin-ARPES for the 9 variants at $h_z$ = 0, +11, +40, −40 T; χ=100 | canonical t⊥, V_CoTa; $\sigma_z$ Zeeman on | `job3_ARPES_finite_hz_results_<TAG>/Job3_<variant>/*.npz` | `investigation3_ARPES_hz.sbatch` (9 × 5 CPUs, 32 GB) | `investigation3_plot.py` |
+| `investigation4_tperp_scan.py` | **Investigation 4**: t⊥ scan at the canonical V_CoTa, h=40 T, χ=100. 11 values = the 5 Gauss–Legendre $k_z$ nodes for t⊥(k_z=0)=0.15 (0.0110, 0.0532, 0.1061, 0.1403, 0.1496) + {0, 0.03, 0.065, 0.08, 0.12, 0.15}. Generated from Job 1 (same Hamiltonian, solver and JSON schema) plus per-θ band filling `n_Ta_per_site`, `n_Co_per_site` | canonical V_CoTa, Zeeman off | `job4_tperp_scan_results_V<V_CoTa>/Job4_tperp<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job4_*_phi<phi>.json` | `investigation4_tperp_scan.sbatch` (11 × 17 CPUs, 60 GB) | `investigation4_plot.py` |
+| `investigation5_Vscan_AMR.py` | **Investigation 5 (AMR)**: V_CoTa scan at canonical t⊥, h=40 T, χ=100; 8 values V/t₁ = 0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20 (0–0.14 eV). Generated from Job 4 (same solver, schema and filling diagnostics) | t⊥ = 0.065, Zeeman off | `job5_Vscan_AMR_results_tperp0.065/Job5_V<value>_broken_3Q_eta0.015_h40.0_chi100/results_Job5_*_phi<phi>.json` | `investigation5_Vscan_AMR.sbatch` (8 × 17 CPUs, 60 GB) | `investigation5_plot.py` |
+| `investigation6_dressedCo_AMR.py` | **Investigation 6 (AMR)**: the canonical model with the dressed-level `mu_Co` = `MU_CO_DRESSED` = −0.0957 eV (`canonical_params.py`) instead of 2.545 `t_Co`, at Job 1's six 'full' points (h = 11, 40 T × χ = 1, 10, 100), all φ. Generated from Job 5 (Job 1 solver and schema + per-θ `n_Ta_per_site`, `n_Co_per_site`) | t⊥ = 0.065, V = 0.07, Zeeman off | `job6_dressedCo_AMR_results_tperp0.065_V0.07_muCo0.0957/Job6_dressed_broken_3Q_eta0.015_h<h>_chi<chi>/results_Job6_dressed_*_phi<phi>.json` (`metadata.mu_Co`) | `investigation6_dressedCo_AMR.sbatch` (6 × 17 CPUs, 60 GB, 6 h) | `investigation6_plot.py` |
+| `investigation7_hscan_AMR.py` | **Investigation 7**: number of zfAMR peaks vs preparation field. The Job 6 model at χ = 100, h = 0, 2, 11, 30, 40, 50, 70, 100, 130, 180, 230, 300 T (c = 0 … 3.47; h = 0 is a flat control, h = 2 T the h → 0 limit), all φ | t⊥ = 0.065, V = 0.07, `mu_Co` = −0.0957, Zeeman off | `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/Job7_dressed_broken_3Q_eta0.015_h<h>_chi100/results_Job7_dressed_*_phi<phi>.json` (`metadata.c_canting`) | `investigation7_hscan_AMR.sbatch` (12 × 17 CPUs, 60 GB) | `investigation7_plot.py` |
+| `investigation8_construction_AMR.py` | **Investigation 8**: construction instead of ablation at h = 40 T, χ = 100: C1 Co layer only (both Ta layers removed) → C2 + Ta A (with $J_\text{CoTa}$; C2a without it; C2B = Ta B instead) → C3 both layers ($t_\perp$ = V = 0) → C4 + $t_\perp$ 0.016 … 0.065 (V = 0) or C5 + V 0.0175 … 0.07 ($t_\perp$ = 0; `mu_Co`(V) = 2.545 `t_Co` + κV², κ = 3.01 eV⁻¹, so the dressed Co level is fixed); plus C1 at $J_\text{Co}$ = 0.014, 0.056. A removed layer has its rows/columns cleared in H, Vx, Vy and on-site +50 eV | as listed | `job8_construction_results_tperp0.065_V0.07/Job8_<variant>_broken_3Q_eta0.015_h40.0_chi100/results_Job8_*_phi<phi>.json` (`metadata.ta_layers`) | `investigation8_construction_AMR.sbatch` (15 × 17 CPUs, 60 GB) | `investigation8_plot.py` |
+| `investigation6_dressedCo_ARPES.py` | **Investigation 6 (ARPES)**: the same model, Job 2 snapshots (h0_ref, h40_th0, h40_th42, h40_th130); the npz files also store `mu_Co` and the Co-only map `A_2D_Co` (γ pockets) | t⊥ = 0.065, V = 0.07; Zeeman on for h ≠ 0 | `job6_dressedCo_ARPES_results_tperp0.065_V0.07_muCo0.0957/Job6_dressed/ARPES_dressed_<snapshot>.npz` | `investigation6_dressedCo_ARPES.sbatch` (1 × 5 CPUs, 32 GB, 2 h) | `investigation6_plot.py` |
+| `investigation6_co_level.py` | **Investigation 6**, not called by any script: documents how `MU_CO_DRESSED` was found (`calibrate_mu_co`: re-tune `mu_Co` to a target Co filling; `co_filling`) | – | – | – | – |
+| `investigation5_Vscan_ARPES.py` | **Investigation 5 (ARPES)**: the same 8 V_CoTa values; Job 2 snapshots (h = 0 for comparison with ARPES at $E_F$, plus 40 T at 0/42/130°). Generated from Job 2; the npz files also store `V_CoTa`, `t_Ta_inter` | t⊥ = 0.065; Zeeman on for h ≠ 0 | `job5_Vscan_ARPES_results_tperp0.065/Job5_V<value>/ARPES_V<value>_<snapshot>.npz` | `investigation5_Vscan_ARPES.sbatch` (8 × 5 CPUs, 32 GB) | `investigation5_plot.py` |
 | `KMKtag_AND_ARPES_hightenedkondo.py` | Zero-field ARPES for 3Q (tetrahedral), 1Q (stripe) and 120° textures: dashboards + `Summary_DoubleVHS_3Q_1Q_2Q_*.pdf` | canonical t⊥, V_CoTa (before the switch, output dir, V and t⊥ were edited by hand between runs; §4) | `JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_<TAG>/` | – | built in |
 | `KMKtag_AND_ARPES_hightenedkondo_withVcota.py` | Older version of the above (3Q vs 1Q only) | t⊥=0.065, V=0.07 | `JointModel_…_Superlattice_rotated/` | – | built in |
 | `main.py` | T=0 canted-3Q zfAMR + Hall (AHE/PHE split), 72 tasks: h ∈ {11, 30, 40, 50} × χ ∈ {1, 10, 100} × 6 θ-chunks; φ = 0…90° | canonical t⊥, V_CoTa; $J_\text{CoTa}$=10 $J_\text{Co}$, broken_3Q, `p_sat=None` (no saturation) | `zfAMR_results_<TAG>/no_sat_Under90_JointModel_Transport_T0_Canted_broken_3Q_eta0.015_h<h>/` (relative to cwd). Pre-switch runs: `zfAMR_FC_results/theta_correct_no_sat_under90/` | (sbatch not in repo) | `plot_zfAMR.py`, `plot_peaks.py` |
@@ -155,14 +161,14 @@ Shared helpers: `canonical_params.py` (canonical `T_PERP`, `V_COTA`, folder `TAG
 
 | Script | Reads | Produces |
 |---|---|---|
-| `plot_job1.py` | `job1_ablation_spin_results_<TAG>/` | `plots/spin_vs_AMR/`, `plots/ablation_summary/` (AMR grid, Hall grid, scorecard, `ablation_summary_table.csv`). AMR$_{xx}$ = (ρ − ⟨ρ⟩)/⟨ρ⟩ |
-| `plot_job2_ARPES.py` | `job2_ARPES_ablation_results_<TAG>/` | `plots/2D_vector_spin/`, `plots/1D_vector_spin/`, `plots/ablation_summaries/` (incl. `Bridge_FullModel_ARPES_to_AMR.pdf`). Peaks above 6 GB of memory; its sbatch requests 32 GB |
-| `plot_job3_ARPES_hz.py` | `job3_ARPES_finite_hz_results_<TAG>/` | the same layout, plus `Bridge_FullModel_hz_Evolution.pdf` and `Bridge_noVcota_hz_Evolution.pdf` |
-| `plot_job4_tperp_scan.py` | `job4_tperp_scan_results_V<V_CoTa>/` (or a CLI path) | `plots/Job4_AMR_vs_tperp.pdf`; `Job4_Diagnostics_vs_tperp.pdf` (peak-to-peak, main-peak angle, shape correlation with t⊥=0.065, ⟨ρ⟩, DOS$_\text{Ta/Co}(E_F)$, filling); `Job4_kz_average.pdf` (σ averaged over the Gauss–Legendre nodes, then inverted); `job4_tperp_summary.csv` |
-| `plot_job5_Vscan.py` | `job5_Vscan_AMR_results_tperp0.065/` + `job5_Vscan_ARPES_results_tperp0.065/` | `plots/Job5_decision_sheet.pdf` (one row per V_CoTa: A(k, E_F) at h=0, the 0/60/120° cuts, AMR at φ=0 and 90°); `Job5_ARPES_vs_V.pdf` (large ARPES panels, one colour scale per column: A(k, E_F), a zoom on one K_Co corner, the 0° cut); `Job5_AMR_vs_V.pdf`; `Job5_metrics_vs_V.pdf`; `job5_Vscan_summary.csv`. Sbatch: `plot_job5_Vscan.sbatch`. Optional `--exp-phi0`/`--exp-phi90` (experimental files kept outside the repo; `--theta-offset`, default −90) add the experiment and report Pearson r and RMS difference per V |
-| `plot_job7.py` | `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/` | `plots/Job7_AMR_vs_h_phi{0,90}.pdf` (one panel per h, peaks marked); `Job7_peaks_vs_h.pdf` (number of maxima, positions with heights, peak-to-peak, harmonics vs c on log-log axes with $c^n$ guides); `Job7_peak_count_map.pdf` (maxima vs h and φ); `job7_summary.csv` (also Hall-free peaks). `--no-hall`, `--exp-phi0/--exp-phi90` (drawn at 11 T), `--theta-offset`. Sbatch: `plot_job7.sbatch` |
-| `plot_job8.py` | `job8_construction_results_tperp0.065_V0.07/` + Job 6 (full model) | `plots/Job8_ladder.pdf`; `Job8_channels.pdf` (V = 0: C3 = Co + Ta A + Ta B exactly; each channel's AMR and share of $\sigma_{xx}$); `Job8_tperp_scan.pdf`, `Job8_V_scan.pdf` (curves; peak-to-peak, main peak and correlation with the full model and with C3); `Job8_JCo.pdf`; `job8_summary.csv`. Sbatch: `plot_job8.sbatch` |
-| `plot_job6.py` | `job6_dressedCo_*_results_tperp0.065_V0.07_muCo0.0957/` + the canonical `job1_ablation_spin_results_tperp0.065_V0.07/` (Job1_full) and `job2_ARPES_ablation_results_tperp0.065_V0.07/` (Job2_full) | `plots/Job6_AMR_vs_canonical.pdf` (six (h, χ) rows × φ = 0, 90°, canonical vs dressed); `Job6_AMR_all_phi_h40_chi100.pdf`; `Job6_ARPES_vs_canonical_<snapshot>.pdf` (A(k, E_F), K_Co-corner zoom, Co-only map, 0/60/120° cuts; one colour scale per column); `job6_summary.csv` (per h, χ, φ: peak-to-peak, main peak, correlation, RMS difference, ⟨ρ⟩, Co filling). `--snapshot`, `--exp-phi0/--exp-phi90`, `--theta-offset` as in `plot_job5_Vscan.py`. Sbatch: `plot_job6.sbatch` (h0_ref and h40_th130) |
+| `investigation1_plot.py` | `job1_ablation_spin_results_<TAG>/` | `plots/spin_vs_AMR/`, `plots/ablation_summary/` (AMR grid, Hall grid, scorecard, `ablation_summary_table.csv`). AMR$_{xx}$ = (ρ − ⟨ρ⟩)/⟨ρ⟩ |
+| `investigation2_plot.py` | `job2_ARPES_ablation_results_<TAG>/` | `plots/2D_vector_spin/`, `plots/1D_vector_spin/`, `plots/ablation_summaries/` (incl. `Bridge_FullModel_ARPES_to_AMR.pdf`). Peaks above 6 GB of memory; its sbatch requests 32 GB |
+| `investigation3_plot.py` | `job3_ARPES_finite_hz_results_<TAG>/` | the same layout, plus `Bridge_FullModel_hz_Evolution.pdf` and `Bridge_noVcota_hz_Evolution.pdf` |
+| `investigation4_plot.py` | `job4_tperp_scan_results_V<V_CoTa>/` (or a CLI path) | `plots/Job4_AMR_vs_tperp.pdf`; `Job4_Diagnostics_vs_tperp.pdf` (peak-to-peak, main-peak angle, shape correlation with t⊥=0.065, ⟨ρ⟩, DOS$_\text{Ta/Co}(E_F)$, filling); `Job4_kz_average.pdf` (σ averaged over the Gauss–Legendre nodes, then inverted); `job4_tperp_summary.csv` |
+| `investigation5_plot.py` | `job5_Vscan_AMR_results_tperp0.065/` + `job5_Vscan_ARPES_results_tperp0.065/` | `plots/Job5_decision_sheet.pdf` (one row per V_CoTa: A(k, E_F) at h=0, the 0/60/120° cuts, AMR at φ=0 and 90°); `Job5_ARPES_vs_V.pdf` (large ARPES panels, one colour scale per column: A(k, E_F), a zoom on one K_Co corner, the 0° cut); `Job5_AMR_vs_V.pdf`; `Job5_metrics_vs_V.pdf`; `job5_Vscan_summary.csv`. Sbatch: `investigation5_plot.sbatch`. Optional `--exp-phi0`/`--exp-phi90` (experimental files kept outside the repo; `--theta-offset`, default −90) add the experiment and report Pearson r and RMS difference per V |
+| `investigation7_plot.py` | `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/` | `plots/Job7_AMR_vs_h_phi{0,90}.pdf` (one panel per h, peaks marked); `Job7_peaks_vs_h.pdf` (number of maxima, positions with heights, peak-to-peak, harmonics vs c on log-log axes with $c^n$ guides); `Job7_peak_count_map.pdf` (maxima vs h and φ); `job7_summary.csv` (also Hall-free peaks). `--no-hall`, `--exp-phi0/--exp-phi90` (drawn at 11 T), `--theta-offset`. Sbatch: `investigation7_plot.sbatch` |
+| `investigation8_plot.py` | `job8_construction_results_tperp0.065_V0.07/` + Job 6 (full model) | `plots/Job8_ladder.pdf`; `Job8_channels.pdf` (V = 0: C3 = Co + Ta A + Ta B exactly; each channel's AMR and share of $\sigma_{xx}$); `Job8_tperp_scan.pdf`, `Job8_V_scan.pdf` (curves; peak-to-peak, main peak and correlation with the full model and with C3); `Job8_JCo.pdf`; `job8_summary.csv`. Sbatch: `investigation8_plot.sbatch` |
+| `investigation6_plot.py` | `job6_dressedCo_*_results_tperp0.065_V0.07_muCo0.0957/` + the canonical `job1_ablation_spin_results_tperp0.065_V0.07/` (Job1_full) and `job2_ARPES_ablation_results_tperp0.065_V0.07/` (Job2_full) | `plots/Job6_AMR_vs_canonical.pdf` (six (h, χ) rows × φ = 0, 90°, canonical vs dressed); `Job6_AMR_all_phi_h40_chi100.pdf`; `Job6_ARPES_vs_canonical_<snapshot>.pdf` (A(k, E_F), K_Co-corner zoom, Co-only map, 0/60/120° cuts; one colour scale per column); `job6_summary.csv` (per h, χ, φ: peak-to-peak, main peak, correlation, RMS difference, ⟨ρ⟩, Co filling). `--snapshot`, `--exp-phi0/--exp-phi90`, `--theta-offset` as in `investigation5_plot.py`. Sbatch: `investigation6_plot.sbatch` (h0_ref and h40_th130) |
 | `plot_zfAMR.py` | `no_sat_Under90_…` folders under `/home/amsalda/Co3rd_Ta_S2/zfAMR_results_<TAG>/` | per-χ/φ zfAMR overlays. Applies `THETA_OFFSET_DEG = -90` (simulation 148° ↔ experiment 58°) |
 | `plot_peaks.py` | `zfAMR_results_<TAG>/` if present, else `zfAMR_FC_results/theta_correct_no_sat_under90/` (or a CLI path, e.g. a χ-sweep folder) | Phase 1: peak tracking vs φ, tensor decomposition, Fourier harmonics, cross-χ summaries |
 | `plot_chi_sweep.py` | `chi_sweep_results_<TAG>/` | Phase 2A: 4-peak position/amplitude vs χ, harmonics, heatmap, DOS/spin diagnostics |
@@ -192,31 +198,32 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
 | `zfAMR_FC_results/theta_correct_no_sat_under90/` | `main.py` + `plot_zfAMR.py`/`plot_peaks.py` | 0.065 | 0.07 | headline zfAMR overlay, φ-tracking, harmonics (h = 11, 40 T) |
 | `chi_sweep_results/` | `chi_sweep.py` + plotters | 0.065 | 0.07 | only broken_3Q is in the local mirror |
 | `___paper_results/` | copies for the ARPES manuscript | mixed | 0 | the two `no_V_CoTa` plots are t⊥=0.065 (canonical); `Summary_DoubleVHS_…_20261201_003642` is the t⊥=0.15 version |
-| `job1_ablation_spin_results_tperp0.065_V0.07/`, `job2_ARPES_ablation_results_tperp0.065_V0.07/`, `job3_ARPES_finite_hz_results_tperp0.065_V0.07/` | Jobs 1–3 | 0.065 | 0.07 | **canonical results**, done 2026-12-07 |
-| `job4_tperp_scan_results_V0.07/` | Job 4 | scanned | 0.07 | done 2026-12-07 |
+| `job1_ablation_spin_results_tperp0.065_V0.07/`, `job2_ARPES_ablation_results_tperp0.065_V0.07/`, `job3_ARPES_finite_hz_results_tperp0.065_V0.07/` | Investigations 1–3 | 0.065 | 0.07 | **canonical results**, done 2026-12-07 |
+| `job4_tperp_scan_results_V0.07/` | Investigation 4 | scanned | 0.07 | done 2026-12-07 |
 | `zfAMR_results_<TAG>/`, `chi_sweep_results_<TAG>/`, `JointModel_…_rotated_<TAG>/` | `main.py`, `chi_sweep.py`, KMKtag | 0.065 | 0.07 | not rerun: `zfAMR_FC_results/theta_correct_no_sat_under90/` and `chi_sweep_results/` already have the canonical parameters, and `plot_zfAMR.py` / `plot_peaks.py` / `plot_chi_sweep.py` fall back to them |
-| `job5_Vscan_AMR_results_tperp0.065/`, `job5_Vscan_ARPES_results_tperp0.065/` | Job 5 | 0.065 | scanned | done 2026-12-06 (ARPES npz on the cluster); μ_Co not re-tuned |
-| `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/` | Job 7 | 0.065 | 0.07, `mu_Co` = −0.0957 | **to be produced** |
-| `job8_construction_results_tperp0.065_V0.07/` | Job 8 | 0 … 0.065 | 0 … 0.07 | **to be produced** |
-| `job6_dressedCo_AMR_results_tperp0.065_V0.07_muCo0.0957/`, `job6_dressedCo_ARPES_results_tperp0.065_V0.07_muCo0.0957/` | Job 6 | 0.065 | 0.07, `mu_Co` = −0.0957 | done 2026-12-07 |
+| `job5_Vscan_AMR_results_tperp0.065/`, `job5_Vscan_ARPES_results_tperp0.065/` | Investigation 5 | 0.065 | scanned | done 2026-12-06 (ARPES npz on the cluster); μ_Co not re-tuned |
+| `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/` | Investigation 7 | 0.065 | 0.07, `mu_Co` = −0.0957 | done 2026-12-08 |
+| `job8_construction_results_tperp0.065_V0.07/` | Investigation 8 | 0 … 0.065 | 0 … 0.07 | done 2026-12-08 |
+| `job6_dressedCo_AMR_results_tperp0.065_V0.07_muCo0.0957/`, `job6_dressedCo_ARPES_results_tperp0.065_V0.07_muCo0.0957/` | Investigation 6 | 0.065 | 0.07, `mu_Co` = −0.0957 | done 2026-12-07 |
 
 ## 5. Running on the cluster
 
 * Workspace `/home/amsalda/Co3rd_Ta_S2/`. Environment: `module load anaconda; source activate my_env`.
   SLURM partition `cpu`, QoS `ymeir`, constraint `cpu256`. **Group limit: 300 CPUs.**
-* Submit with `sbatch job1_ablation_spin.sbatch` etc. Logs go to `/home/amsalda/Co3rd_Ta_S2/jobs/`. Plot with the matching `plot_*.sbatch`.
+* Submit with `bash submit_pipeline.sh N …` (below), or by hand from the workspace root, e.g.
+  `sbatch investigations/investigation7/investigation7_hscan_AMR.sbatch`. Logs go to `/home/amsalda/Co3rd_Ta_S2/jobs/`.
+  Plot with the investigation's `investigationN_plot.sbatch`.
 * Every script sets `OPENBLAS/OMP/MKL_NUM_THREADS=1` **before** importing numpy (workers run in a `ProcessPoolExecutor`).
   Keep this when adding scripts.
 * Memory (measured at L = 30): one Job 1/Job 4 worker peaks at 2.4 GB, so 15 workers ≈ 36 GB of the 60 GB requested;
   one Job 2/3 worker peaks at 0.9 GB (4 workers ≈ 4 GB of 32 GB). The ARPES plotters peak above 6 GB and request 32 GB;
-  `plot_job1` and `plot_job4` request 20 GB. The group limit is 60 GB per job.
-* **Status (2026-12-07):** the canonical results are the folders marked in §4; every plotter's default path points at
-  them. Job 6 is done (2026-12-07). Pending: Jobs 7 and 8 (`bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 7 8`;
-  Job 8 starts when Job 7 has ended, 204 then 255 CPUs).
-* **`submit_pipeline.sh`** submits the jobs you list (default 1 2 3 4) in that order, chained with SLURM dependencies,
+  `investigation1_plot` and `investigation4_plot` request 20 GB. The group limit is 60 GB per job.
+* **Status (2026-12-08):** investigations 1–8 are done; their results are the folders marked in §4, and every
+  plotter's default path points at them.
+* **`submit_pipeline.sh`** submits the investigations you list (default 1 2 3 4) in that order, chained with SLURM dependencies,
   each followed by its plotter; each step starts when the previous one has ended, which keeps the group under
-  300 CPUs. Jobs 5 and 6 submit their AMR and ARPES parts together (176 and 107 CPUs). `DRYRUN=1` previews, `NOPLOT=1` skips the
-  plotters, `DEP=afterok` stops the chain if a task fails, `V_COTA=<value>` runs Jobs 1–4 at another V_CoTa.
+  300 CPUs. Investigations 5 and 6 submit their AMR and ARPES parts together (176 and 107 CPUs). `DRYRUN=1` previews, `NOPLOT=1` skips the
+  plotters, `DEP=afterok` stops the chain if a task fails, `V_COTA=<value>` runs investigations 1–4 at another V_CoTa.
 * Output paths are **hardcoded absolute cluster paths** (`/home/amsalda/Co3rd_Ta_S2/...`). `main.py` and `chi_sweep.py`
   write relative to the working directory.
 
@@ -239,7 +246,7 @@ Fermi level and along the superlattice $K_\text{Co}$–$M_\text{Co}$–$K'_\text
 ## 8. Known issues and open checks
 
 * `mu_Co` = −0.0957 eV at V = 0.07 restores the γ pockets; the off-cluster check at h = 40 T, χ = 100 (L = 30, 23 angles)
-  kept the zfAMR shape (correlation 0.996 / 0.96 at φ = 0 / 90°). Job 6 tests it at all six Job 1 points.
+  kept the zfAMR shape (correlation 0.996 / 0.96 at φ = 0 / 90°). Investigation 6 confirmed it at all six investigation-1 points (correlation ≥ 0.91 at every φ).
 * Measured γ-band energies (Luo et al., Fig. 2e): γ_K ≈ −35 meV, γ_M ≈ −23 meV. The canonical model, V = 0.07, h = 0,
   gives γ_K ≈ −7.5 meV and the lowest γ_M state above $E_F$.
 * $t_\perp$ treatment: implemented as Job 4 (scan + 5-point Gauss–Legendre $k_z$ average with $t_\perp(0)$ = 0.15), now at the
@@ -262,8 +269,9 @@ The snapshot commits of 2026-12-06 add every script and SLURM file that produced
 plus this README and `.gitignore`. They are tagged `snapshot-2026-12-06`.
 The canonical switch (V_CoTa = 0, bare t⊥ = 0.065) and Job 4 (t⊥ scan) were added in the commits that follow that tag.
 V_CoTa was then reinstated (`canonical_params.py`, provisional 0.07 eV) and Job 5 (V_CoTa scan of ARPES + AMR) was added.
-Job 5 (2026-12-06) showed that V also shifts the Co level; Job 6 and `co_level.py` (2026-12-07) scan V at a fixed dressed Co level.
+Job 5 (2026-12-06) showed that V also shifts the Co level; Job 6 and `investigation6_co_level.py` (2026-12-07) scan V at a fixed dressed Co level.
 On 2026-12-07 the canonical model was fixed at the parameters of the current results (V_CoTa = 0.07, `mu_Co` = 2.545 `t_Co`).
 A switch to the literal Luo et al. Co parameters (commit `db80d88`) was reverted (`71b2479`). The V-scan version of Job 6 was
 never run; Job 6 was then redefined as the canonical model with `mu_Co` = −0.0957 eV at Job 1's six points.
 Jobs 7 (peaks vs field) and 8 (construction of the model term by term) were added the same night.
+On 2026-12-08 the job scripts, their sbatch files and plotters moved to `investigations/investigationN/` (investigation N = former Job N); `submit_pipeline.sh` takes the same numbers.

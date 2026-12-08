@@ -22,7 +22,7 @@ of t1).
            V_CoTa = 0.07 pushes the Co level up by ~12-16 meV (level repulsion from the Ta band) and
            empties the gamma pockets (0.34 -> 0.13 e per Co at h = 0). -0.0957 eV (= 2.205 t_Co) restores
            the V = 0 Co filling (0.337 e per Co; L = 30, pristine broken 3Q, h = 0) and with it the
-           circles in the Star-of-David triangles. Found by bisection on the Co filling (co_level.py).
+           circles in the Star-of-David triangles. Found by bisection on the Co filling (investigation6_co_level.py).
   TAG    : suffix used in every output-folder name, so runs with different values never mix.
 """
 import os
