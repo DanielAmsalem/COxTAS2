@@ -3,7 +3,7 @@
 # submit_pipeline.sh -- submit COxTAS2 investigations in the order given, chained with
 # SLURM dependencies, each followed by its plotter. Run it on the cluster:
 #
-#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 7 8        # investigation 7, then investigation 8
+#   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 9 10       # investigation 9, then investigation 10
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh            # investigations 1 -> 2 -> 3 -> 4
 #   bash /home/amsalda/Co3rd_Ta_S2/submit_pipeline.sh 1 4        # any subset, in the order given
 #   V_COTA=0.0525 bash .../submit_pipeline.sh 1 2 3 4            # one-off V_CoTa without editing canonical_params.py
@@ -20,7 +20,8 @@
 # task failed -- the investigations do not need each other's output; the chain keeps the group under
 # the 300-CPU limit). With DEP=afterok the next step starts only if every task of the previous one
 # succeeded, otherwise it stays pending (scancel it). Investigations 5 and 6 submit their AMR and
-# ARPES parts together; each plotter waits for its own job (afterany) and runs alongside the next step.
+# ARPES parts together, investigation 9 its L = 30 and L = 36 parts; the next step waits for the first
+# (main) part only, and each plotter waits for all parts of its own step (afterany) and runs alongside the next step.
 #
 #   N  sbatch file(s) in investigations/investigationN/   resources
 #   1  investigation1_ablation_AMR.sbatch                 14 tasks x 17 CPUs = 238 CPUs, 60 GB/task
@@ -33,6 +34,9 @@
 #      investigation6_dressedCo_ARPES.sbatch               1 task  x  5 CPUs =   5 CPUs, 32 GB       (together 107)
 #   7  investigation7_hscan_AMR.sbatch                    12 tasks x 17 CPUs = 204 CPUs, 60 GB/task
 #   8  investigation8_construction_AMR.sbatch             15 tasks x 17 CPUs = 255 CPUs, 60 GB/task
+#   9  investigation9_ripples_AMR.sbatch                  16 tasks x 17 CPUs = 272 CPUs, 60 GB/task
+#      investigation9_ripples_AMR_L36.sbatch               2 tasks x 10 CPUs =  20 CPUs, 60 GB/task  (together 292)
+#  10  investigation10_canting_series_AMR.sbatch           8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
 #   Plotter of investigation N: investigationN_plot.sbatch (1 CPU, 16-20 GB).
 # =============================================================================
 set -euo pipefail
@@ -52,6 +56,8 @@ compute_sbatch() {   # one or more sbatch files per investigation (relative to W
         6) echo "$d/investigation6_dressedCo_AMR.sbatch $d/investigation6_dressedCo_ARPES.sbatch" ;;
         7) echo "$d/investigation7_hscan_AMR.sbatch" ;;
         8) echo "$d/investigation8_construction_AMR.sbatch" ;;
+        9) echo "$d/investigation9_ripples_AMR.sbatch $d/investigation9_ripples_AMR_L36.sbatch" ;;
+        10) echo "$d/investigation10_canting_series_AMR.sbatch" ;;
         *) return 1 ;;
     esac
 }
@@ -82,7 +88,7 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8 9 10)"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do
@@ -114,7 +120,7 @@ for j in "${JOBS[@]}"; do
         pid=$(submit "afterany:${joined}" "$psb")
         printf "%-7s %-42s %-14s %s\n" "  plot" "$(basename "$psb")" "$pid" "afterany:${joined}"
     fi
-    prev="$joined"
+    prev="${ids[0]}"   # the next step waits for the main (first) part only; its plotter waits for all parts
 done
 
 echo

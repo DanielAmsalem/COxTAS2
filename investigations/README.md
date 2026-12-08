@@ -27,6 +27,11 @@ files, and a plotter (`investigationN_plot.py` + `investigationN_plot.sbatch`).
 | 6 | Does the dressed Co level ($\mu_\text{Co}$ = −0.0957 eV) restore the γ pockets and keep the AMR? | `investigation6_dressedCo_AMR` (6 × 17), `investigation6_dressedCo_ARPES` (1 × 5) | `job6_dressedCo_{AMR,ARPES}_results_tperp0.065_V0.07_muCo0.0957/` |
 | 7 | How do the number and positions of AMR peaks grow with the field? | `investigation7_hscan_AMR` (12 × 17) | `job7_hscan_results_tperp0.065_V0.07_muCo0.0957/` |
 | 8 | Building the model term by term: which term makes which feature? | `investigation8_construction_AMR` (15 × 17) | `job8_construction_results_tperp0.065_V0.07/` |
+| 9 | What makes the ripple bunch R1–R3 of the φ = 0 AMR? | `investigation9_ripples_AMR` (16 × 17), `investigation9_ripples_AMR_L36` (2 × 10) | `investigation9_ripples_results_tperp0.065_V0.07_muCo0.0957/` |
+| 10 | How does the canting build up the harmonics that make the ripples? | `investigation10_canting_series_AMR` (8 × 17) | `investigation10_canting_series_results_tperp0.065_V0.07_muCo0.0957/` |
+
+From investigation 9 on, results folders and figures carry the `investigationN` / `InvN` prefix. Shared analysis
+helpers (harmonics, maxima, symmetry splits, Hall-free ρ, domain average, torque) are in `investigations/amr_tools.py`.
 
 Group limit: 300 CPUs. AMR tasks request 60 GB each (15 workers × 2.4 GB measured); ARPES tasks request 32 GB.
 Plotters use 1 CPU and 16–32 GB.
@@ -134,3 +139,32 @@ Plotters use 1 CPU and 16–32 GB.
 | full (investigation 6) | 97 / 44 | main peak at 42°, ripples at 138° and 170° | 1 / 1 |
 
   - $J_\text{Co}$ = 0.014 / 0.028 / 0.056 eV gives a Co-layer AMR of 0.8 / 5.7 / 11.5 %.
+
+## Investigation 9: anatomy of the ripple bunch (ready to run)
+- **Why:** at φ = 0 the AMR has one large peak per 180° and a bunch of three ripples, R1–R3, around θ_sim ≈ 45° (θ_exp ≈ 135°).
+  - In the canonical data, the bunch is symmetric about θ_sim = 45° once the mirror-odd part is removed.
+  - It needs Fourier harmonics up to m = 12 (canting order $c^6$).
+  - It needs $V_\text{CoTa}$ and $t_\perp$, but not $J_\text{Co}$.
+- **Runs** (investigation 6 model, χ = 100, 2° steps, all φ):
+  - full model at 40 T (2° reference);
+  - η = 0.010 and 0.020 eV at 50 T;
+  - $t_\perp$ ∈ {0, 0.0325, 0.065} × V ∈ {0, 0.035, 0.07} at 50 T, with the dressed Co level fixed;
+  - exchange projections: Ta z / Co z at 50 and 40 T, Ta z / Co full, Ta xy / Co full;
+  - L = 36 (6048 states) at 40 and 50 T, in a separate sbatch with 10 CPUs and 8 workers.
+- **Exact check built in:** with only $S_z$ in both exchanges, the AMR must repeat every 90°. This holds to 1e-12 in the L = 12 test.
+- Every angle also stores `omega_T0`, the T = 0 grand potential, for a torque analogue $-\partial\Omega/\partial\theta$. It is reported for a single domain and for the average over the three $C_3$-related domains.
+- **Plotter output:**
+  - ripple anatomy: maxima, harmonic truncation, mirror split, spectrum;
+  - robustness (η, L);
+  - the $t_\perp$ × V grid;
+  - the projections, with the size of their period-180° part;
+  - torque;
+  - `investigation9_summary.csv`.
+
+## Investigation 10: the canting series (ready to run)
+- **Runs:** investigation 6 model at χ = 100, h = 1, 4, 20, 25, 35, 45, 55, 60 T (c = 0.012 … 0.69), 2° steps.
+- **Plotter:** combines these runs with investigations 6 and 7 to give:
+  - $|A_{2n}|$(c) against $a_{2n}c^n$ from the small-c fit;
+  - the coefficients $a_{2n}$ compared with the harmonics of the canted texture alone (geometry vs electrons);
+  - the birth of each ripple: maxima vs c, and the harmonic order needed to reproduce them;
+  - `investigation10_summary.csv` and `investigation10_coefficients.csv`.
