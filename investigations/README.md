@@ -216,11 +216,13 @@ Plotters use 1 CPU and 16–32 GB.
     $t_\text{Co}$ and keeps the bare γ band at the same filling ($n_\text{Co}$ = 0.25 at $J_\text{Co}$ = 0 for every $t_\text{Co}$).
     `INV12_MU=fixed` holds $\mu_\text{Co}$ = −0.0957 eV instead (separate results folder).
 - **Part 2** (`investigation12_Jcanon.sbatch`, `INV12_SET=Jcanon`, 5 × 4 CPUs): the same five $t_\text{Co}$ at the canonical
-  $J_\text{Co}$ = 0.028 eV, in the same folder name with the suffix `_Jcanon`. `investigation12_summaries.py` (run by the plot sbatch)
-  compiles `plots/Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf` in that folder: part A, the $t_\text{Co}$ scan at canonical
-  $J_\text{Co}$; part B, the $J_\text{Co}$ scan of investigation 11 at canonical $t_\text{Co}$. Each part has an overview page (one narrow
-  column per value) and one Summary_DoubleVHS page per value (3Q Fermi surface + 3 × 3 cuts with the badges). Cut panels are
-  narrow in k and tall in E; the energy window follows $J_\text{Co} + |t_\text{Co}|$ (−0.10 … +0.13 eV at the canonical point).
+  $J_\text{Co}$ = 0.028 eV, in the same folder name with the suffix `_Jcanon`. `investigation12_summaries.py` (run by the plot sbatch and by `investigation12_summaries.sbatch`)
+  compiles `plots/Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf` next to the newest $t_\text{Co}$ results: part A, the $t_\text{Co}$
+  scan at canonical $J_\text{Co}$ (default $|t_\text{Co}|/t_1$ = 0.04, 0.062, 0.08, 0.12, `--t-values`); part B, the $J_\text{Co}$ scan of
+  investigation 11 at canonical $t_\text{Co}$ ($J_\text{Co}/|t_\text{Co}|$ ≤ 7, `--j-max`). Each part: an overview page (one narrow column
+  per value) and one Summary_DoubleVHS page per value (3Q Fermi surface + 3 × 3 cuts with the Double / Single VHS badges),
+  with sidebar bookmarks. Cut panels are narrow in k and tall in E, shown from −W to +0.05 eV (the lower γ branch;
+  W = 0.08 eV at the canonical point, growing with $J_\text{Co} + |t_\text{Co}|$). `--metrics` adds a page of $t_\text{Co}$ metrics.
 - **Part 3, wide $t_\text{Co}$ range** (`investigation12_Jcanon_wide.sbatch`, `INV12_SET=Jcanon INV12_T=wide`, 5 × 4 CPUs;
   `bash submit_pipeline.sh 12w` runs it and then `investigation12_summaries.sbatch`): $|t_\text{Co}|/t_1$ = 0.04, 0.062, 0.08,
   0.10, 0.12 at the canonical $J_\text{Co}$ ($J/|t|$ = 1.00 … 0.33), folder suffix `_Jcanon_twide`. The Summary PDF merges it with
