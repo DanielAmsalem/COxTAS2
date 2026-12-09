@@ -5,7 +5,7 @@ Investigation 12 plotter: the double-vHs splitting at M_co as a function of both
 Reads  <ROOT>/Inv12_t<t/t1>_J<J/|t_Co|>/ARPES_<...>_<texture>.npz   (investigation12_tCo_Jco_scan_ARPES.py)
 Writes <ROOT>/plots/
   Inv12_cuts_grid_<texture>.pdf        rows = t_Co / t1, columns = J_Co / |t_Co|; the 0 deg K_co - M_co - K'_co cut
-                                       (a gapped cut for every texture that has one), |E| <= 0.25 eV, with the badge
+                                       (a gapped cut for every texture that has one), narrow in k and tall in E, window per column, with the badge
   Inv12_splitting_vs_J_and_tCo.pdf     splitting at M vs J_Co (eV) and the same in units of |t_Co| (scaling test);
                                        rows 3Q and 1Q
   Inv12_vHs_shape_vs_J_and_tCo.pdf    depth of the inverse Mexican hat (/|t_Co|) and where its two maxima sit, vs J_Co/|t_Co|
@@ -44,6 +44,7 @@ for p in (_ROOT, os.path.join(os.path.dirname(_HERE), "investigation11")):
 from canonical_params import TAG
 from investigation11_plot import double_vhs, badge, rotate_cw, TEXTURES, CUTS, _track, EWIN, FLOOR
 from scipy.signal import medfilt
+from investigation12_summaries import window_for, cut_panel, badge as badge2
 
 BASE = "/home/amsalda/Co3rd_Ta_S2"
 T_CANON = 0.062
@@ -120,32 +121,28 @@ def main():
         g = [x for x in g if np.isfinite(x)]
         return float(np.mean(g)) if g else float("nan")
 
-    # ------------------------------------------------------------------ cut grids
-    win = np.abs(E) <= 0.25 + 1e-9
-    KD, EG = np.meshgrid(kd, E[win], indexing="ij")
+    # ------------------------------------------------------------------ cut grids (narrow in k, tall in E)
     for tex, tlab in TEXTURES:
-        fig, axs = plt.subplots(len(ts), len(js), figsize=(3.9 * len(js), 2.9 * len(ts)), squeeze=False, sharex=True, sharey=True)
-        for ri, t in enumerate(ts):
-            for ci, j in enumerate(js):
+        fig, axs = plt.subplots(len(ts), len(js), figsize=(2.5 * len(js) + 1.2, 3.3 * len(ts)), squeeze=False, sharex=True)
+        for ci, j in enumerate(js):
+            W = max(window_for(j * t * T1, t * T1) for t in ts)      # one energy window per column
+            for ri, t in enumerate(ts):
                 a = axs[ri, ci]
                 if (t, j, tex) not in data:
                     a.axis("off"); continue
                 d = data[(t, j, tex)]
-                img = d["A_0"][:, win]
-                a.pcolormesh(KD, EG, img, shading="auto", cmap="magma", vmin=0, vmax=float(img.max()), rasterized=True)
-                a.axvline(kd[half], color="white", ls=":", lw=1.2, alpha=0.8)
-                a.axhline(0, color="white", ls="-", lw=0.5, alpha=0.4)
-                badge(a, verdict[(t, j, tex, "0")], fs=8)
-                a.text(0.03, 0.04, f"$J_{{Co}}$ = {1e3 * float(d['J_Co']):.0f} meV, $n_{{Co}}$ = {float(d['n_Co_per_site']):.2f}",
-                       transform=a.transAxes, fontsize=8, color="white")
+                cut_panel(a, d, "0", W)
+                badge2(a, verdict[(t, j, tex, "0")], fs=8)
+                a.text(0.03, 0.03, f"$J_{{Co}}$ = {1e3 * float(d['J_Co']):.0f} meV\n$n_{{Co}}$ = {float(d['n_Co_per_site']):.2f}",
+                       transform=a.transAxes, fontsize=7.5, color="white")
                 if ri == 0:
                     a.set_title(rf"$J_{{Co}}/|t_{{Co}}|$ = {j:g}", fontsize=12)
                 if ci == 0:
-                    a.set_ylabel(tlabel(t) + "\nE (eV)", fontsize=9)
-                a.set_xticks([kd[0], kd[half], kd[-1]]); a.set_xticklabels([r"$K_{co}$", r"$M_{co}$", r"$K'_{co}$"])
-        fig.suptitle(f"Investigation 12: {tlab}, $0^\\circ$ cut ($K_{{co}} - M_{{co}} - K'_{{co}}$), full photoemission weight "
-                     f"(each panel on its own colour scale; $\\mu_{{Co}}$ {args.mu})", fontsize=12)
-        fig.tight_layout(); fig.savefig(os.path.join(plot_dir, f"Inv12_cuts_grid_{tex}.pdf"), dpi=150); plt.close(fig)
+                    a.set_ylabel(tlabel(t).replace(" (canonical)", "\n(canonical)") + "\nE (eV)", fontsize=9)
+                a.set_xticklabels([r"$K_{co}$", r"$M_{co}$", r"$K'_{co}$"] if ri == len(ts) - 1 else [])
+        fig.suptitle(f"Investigation 12: {tlab}, $0^\\circ$ cut ($K_{{co}} - M_{{co}} - K'_{{co}}$), full photoemission weight\n"
+                     f"(each panel on its own colour scale; one energy window per column; $\\mu_{{Co}}$ {args.mu})", fontsize=12)
+        fig.tight_layout(rect=(0, 0, 1, 0.955)); fig.savefig(os.path.join(plot_dir, f"Inv12_cuts_grid_{tex}.pdf"), dpi=150); plt.close(fig)
 
     # ------------------------------------------------------------------ splitting vs J and t_Co (+ fit)
     fits = []

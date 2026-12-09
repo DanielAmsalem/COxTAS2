@@ -215,7 +215,13 @@ Plotters use 1 CPU and 16–32 GB.
   - $\mu_\text{Co}$ follows $t_\text{Co}$ (default `INV12_MU=scaled`): $\mu_\text{Co}=2.545\,t_\text{Co}+\kappa V^2$, which is −0.0957 eV at the canonical
     $t_\text{Co}$ and keeps the bare γ band at the same filling ($n_\text{Co}$ = 0.25 at $J_\text{Co}$ = 0 for every $t_\text{Co}$).
     `INV12_MU=fixed` holds $\mu_\text{Co}$ = −0.0957 eV instead (separate results folder).
-- **Plotter output** (`plots/`): `Inv12_cuts_grid_<texture>.pdf` ($t_\text{Co}$ × $J_\text{Co}$, 0° cut with the badge),
+- **Part 2** (`investigation12_Jcanon.sbatch`, `INV12_SET=Jcanon`, 5 × 4 CPUs): the same five $t_\text{Co}$ at the canonical
+  $J_\text{Co}$ = 0.028 eV, in the same folder name with the suffix `_Jcanon`. `investigation12_summaries.py` (run by the plot sbatch)
+  compiles `plots/Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf` in that folder: part A, the $t_\text{Co}$ scan at canonical
+  $J_\text{Co}$; part B, the $J_\text{Co}$ scan of investigation 11 at canonical $t_\text{Co}$. Each part has an overview page (one narrow
+  column per value) and one Summary_DoubleVHS page per value (3Q Fermi surface + 3 × 3 cuts with the badges). Cut panels are
+  narrow in k and tall in E; the energy window follows $J_\text{Co} + |t_\text{Co}|$ (−0.10 … +0.13 eV at the canonical point).
+- **Plotter output** (`plots/`): `Inv12_cuts_grid_<texture>.pdf` ($t_\text{Co}$ × $J_\text{Co}$, 0° cut with the badge, narrow in k and tall in E),
   `Inv12_splitting_vs_J_and_tCo.pdf` (+ fit), `Inv12_vHs_shape_vs_J_and_tCo.pdf` (dip depth, position of the two maxima),
   `Inv12_band_vs_tCo.pdf`, `Inv12_doubleVHS_map.pdf`, `Inv12_FermiSurface_3Q.pdf`, `investigation12_splitting.csv`,
   `investigation12_fit.csv`, `investigation12_shape.csv`. The double-vHs criterion is investigation 11's (imported).

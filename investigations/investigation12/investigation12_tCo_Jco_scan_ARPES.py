@@ -18,7 +18,10 @@ Textures, grids and saved fields as in investigation 11 (3Q, 1Q, 2Q 120 deg; A(k
 K_co - M_co - K'_co cuts on -1 ... +1 eV, full weight and Co rows only; Co filling).
 15 tasks (5 t_Co x 3 J_Co) * 4 CPUs (3 textures in parallel). Memory: 3 workers x ~1 GB of the 16 GB requested.
 Output: /home/amsalda/Co3rd_Ta_S2/investigation12_tCo_Jco_scan_ARPES_results_<TAG>_mu<scaled|fixed>/Inv12_<t>_<J>/ARPES_<t>_<J>_<texture>.npz
-Plot with investigation12_plot.py.
+INV12_SET=Jcanon (investigation12_Jcanon.sbatch, 5 tasks): the same 5 t_Co at the canonical J_Co = 0.028 eV, written to
+the same folder name with the suffix _Jcanon (Inv12_<t>_Jcanon/).
+Plot with investigation12_plot.py (grid) and investigation12_summaries.py (Summary_DoubleVHS pages of the t_Co scan at
+canonical J_Co and of the J_Co scan of investigation 11 at canonical t_Co).
 """
 
 # --- Setup SLURM Thread Allocation BEFORE NUMPY ---
@@ -85,12 +88,16 @@ def mu_co_for(t_co):
     return MU_CO_DRESSED + 2.545 * (t_co - T_CO_CANON)   # = 2.545 t_Co + kappa V^2
 
 
+TASK_SET = os.environ.get("INV12_SET", "grid")   # grid: t_Co x J_Co/|t_Co|;  Jcanon: t_Co at the canonical J_Co = 0.028 eV
 ABLATION_LIST = []
 for rt in T_OVER_T1:
     t_co = T_CO_CANON if rt == 0.062 else -rt * T1
+    if TASK_SET == "Jcanon":
+        ABLATION_LIST.append((f"t{rt:g}_Jcanon", {"t_Co": t_co, "J_Co": BASE_PARAMS["J_Co"], "mu_Co": mu_co_for(t_co)}))
+        continue
     for rj in J_OVER_TCO:
         ABLATION_LIST.append((f"t{rt:g}_J{rj:g}", {"t_Co": t_co, "J_Co": rj * abs(t_co), "mu_Co": mu_co_for(t_co)}))
-# 15 tasks, #SBATCH --array=1-15
+# grid: 15 tasks, #SBATCH --array=1-15;  Jcanon: 5 tasks, #SBATCH --array=1-5 (investigation12_Jcanon.sbatch)
 
 # --- Field Snapshots (Fixed chi = 100.0, h = 40.0 T + h = 0 T Reference) ---
 chi_val = 100.0
@@ -125,7 +132,8 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu{MU_MODE}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu{MU_MODE}"
+                + ("_Jcanon" if TASK_SET == "Jcanon" else ""))
 out_dir = out_root / f"Inv12_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

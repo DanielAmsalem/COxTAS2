@@ -27,3 +27,5 @@ source activate my_env
 
 # INV12_MU (scaled / fixed) is inherited from the submitting shell, as for the compute job
 /home/amsalda/.conda/envs/my_env/bin/python /home/amsalda/Co3rd_Ta_S2/investigations/investigation12/investigation12_plot.py
+# Summary_DoubleVHS pages: t_Co scan at canonical J_Co (part 2 of this investigation) + J_Co scan of investigation 11
+/home/amsalda/.conda/envs/my_env/bin/python /home/amsalda/Co3rd_Ta_S2/investigations/investigation12/investigation12_summaries.py
