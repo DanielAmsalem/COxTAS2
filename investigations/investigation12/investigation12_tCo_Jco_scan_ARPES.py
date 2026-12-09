@@ -20,6 +20,8 @@ K_co - M_co - K'_co cuts on -1 ... +1 eV, full weight and Co rows only; Co filli
 Output: /home/amsalda/Co3rd_Ta_S2/investigation12_tCo_Jco_scan_ARPES_results_<TAG>_mu<scaled|fixed>/Inv12_<t>_<J>/ARPES_<t>_<J>_<texture>.npz
 INV12_SET=Jcanon (investigation12_Jcanon.sbatch, 5 tasks): the same 5 t_Co at the canonical J_Co = 0.028 eV, written to
 the same folder name with the suffix _Jcanon (Inv12_<t>_Jcanon/).
+INV12_T=wide: t_Co / t1 = 0.04, 0.062 (canonical), 0.08, 0.10, 0.12 instead, folder suffix _twide. With INV12_SET=Jcanon
+this is investigation12_Jcanon_wide.sbatch (5 tasks; submit_pipeline.sh 12w also runs investigation12_summaries.sbatch).
 Plot with investigation12_plot.py (grid) and investigation12_summaries.py (Summary_DoubleVHS pages of the t_Co scan at
 canonical J_Co and of the J_Co scan of investigation 11 at canonical t_Co).
 """
@@ -78,7 +80,8 @@ T1 = BASE_PARAMS["t_Ta_intra"]                     # 0.7 eV
 T_CO_CANON = BASE_PARAMS["t_Co"]                   # -0.0434 eV = -0.062 t1
 KAPPA_CO = (MU_CO_DRESSED - 2.545 * T_CO_CANON) / V_COTA ** 2 if V_COTA else 0.0   # 3.011 1/eV at V = 0.07
 MU_MODE = os.environ.get("INV12_MU", "scaled")
-T_OVER_T1 = [0.055, 0.060, 0.062, 0.070, 0.075]
+T_RANGE = os.environ.get("INV12_T", "narrow")   # narrow: 0.055 ... 0.075;  wide: 0.04 ... 0.12 (same canonical point)
+T_OVER_T1 = [0.04, 0.062, 0.08, 0.10, 0.12] if T_RANGE == "wide" else [0.055, 0.060, 0.062, 0.070, 0.075]
 J_OVER_TCO = [0.0, 1.0, 2.0]
 
 
@@ -133,7 +136,7 @@ ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
 out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu{MU_MODE}"
-                + ("_Jcanon" if TASK_SET == "Jcanon" else ""))
+                + ("_Jcanon" if TASK_SET == "Jcanon" else "") + ("_twide" if T_RANGE == "wide" else ""))
 out_dir = out_root / f"Inv12_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

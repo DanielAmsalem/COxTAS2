@@ -16,7 +16,10 @@ Cut panels are drawn narrow in k and tall in E, with the energy window zoomed to
 (-0.10 ... +0.13 eV at the canonical parameters, growing with J_Co + |t_Co| up to -0.8 ... +1.0 eV; the extra 30 % above
 keeps the badge off the upper branches), so the gap and the two vHs maxima stand out. The badges are computed on the Co-projected cuts within +/-0.3 eV, whatever the displayed window.
 
-Usage: python investigation12_summaries.py [--jcanon ROOT] [--inv11 ROOT] [--out FILE.pdf]
+Part A merges every t_Co run at canonical J_Co it finds: the narrow scan (0.055 ... 0.075, folder suffix _Jcanon) and the
+wide scan (0.04 ... 0.12, suffix _Jcanon_twide, INV12_T=wide); a value present in both is taken once.
+
+Usage: python investigation12_summaries.py [--jcanon ROOT [ROOT ...]] [--inv11 ROOT] [--out FILE.pdf]
 """
 import argparse
 import glob
@@ -183,16 +186,19 @@ def overview_page(pdf, scan, part, labels):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--jcanon", default=f"{BASE}/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu"
-                                         f"{os.environ.get('INV12_MU', 'scaled')}_Jcanon")
+    jroot = f"{BASE}/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu{os.environ.get('INV12_MU', 'scaled')}_Jcanon"
+    ap.add_argument("--jcanon", nargs="+", default=[jroot, jroot + "_twide"])
     ap.add_argument("--inv11", default=f"{BASE}/investigation11_Jco_scan_ARPES_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    out = args.out or os.path.join(args.jcanon, "plots", "Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf")
+    out = args.out or os.path.join(args.jcanon[0], "plots", "Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
 
-    tscan = load(args.jcanon, "Inv12")
-    tscan = dict(sorted(tscan.items(), key=lambda kv: abs(float(kv[1]["3Q"]["t_Co"]))))
+    tscan = {}
+    for root in args.jcanon:                       # narrow and wide t_Co scans at canonical J_Co, one entry per t_Co
+        for key, ds in load(root, "Inv12").items():
+            tscan.setdefault(round(abs(float(ds["3Q"]["t_Co"])), 5), ds)
+    tscan = dict(sorted(tscan.items()))
     jscan = load(args.inv11, "Inv11")
     jscan = dict(sorted(jscan.items(), key=lambda kv: float(kv[1]["3Q"]["J_over_tCo"])))
     if not tscan and not jscan:

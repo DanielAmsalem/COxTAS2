@@ -40,6 +40,7 @@
 #  11  investigation11_Jco_scan_ARPES.sbatch               8 tasks x  4 CPUs =  32 CPUs, 16 GB/task
 #  12  investigation12_tCo_Jco_scan_ARPES.sbatch          15 tasks x  4 CPUs =  60 CPUs, 16 GB/task  (INV12_MU=fixed: mu_Co held)
 #      investigation12_Jcanon.sbatch                       5 tasks x  4 CPUs =  20 CPUs, 16 GB/task  (together 80)
+#  12w investigation12_Jcanon_wide.sbatch                  5 tasks x  4 CPUs =  20 CPUs, 16 GB/task  (plot: investigation12_summaries.sbatch)
 #   Plotter of investigation N: investigationN_plot.sbatch (1 CPU, 16-20 GB).
 # =============================================================================
 set -euo pipefail
@@ -63,12 +64,16 @@ compute_sbatch() {   # one or more sbatch files per investigation (relative to W
         10) echo "$d/investigation10_canting_series_AMR.sbatch" ;;
         11) echo "$d/investigation11_Jco_scan_ARPES.sbatch" ;;
         12) echo "$d/investigation12_tCo_Jco_scan_ARPES.sbatch $d/investigation12_Jcanon.sbatch" ;;
+        12w) echo "$INV/investigation12/investigation12_Jcanon_wide.sbatch" ;;   # wide t_Co scan at canonical J_Co only
         *) return 1 ;;
     esac
 }
 
 plot_sbatch() {
-    echo "$INV/investigation$1/investigation$1_plot.sbatch"
+    case "$1" in
+        12w) echo "$INV/investigation12/investigation12_summaries.sbatch" ;;   # Summary_DoubleVHS PDF only
+        *) echo "$INV/investigation$1/investigation$1_plot.sbatch" ;;
+    esac
 }
 
 submit() {   # submit <dependency or empty> <sbatch file>  ->  prints the job ID
@@ -93,7 +98,7 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8 9 10 11 12)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8 9 10 11 12 12w)"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do

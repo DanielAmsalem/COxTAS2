@@ -221,6 +221,11 @@ Plotters use 1 CPU and 16–32 GB.
   $J_\text{Co}$; part B, the $J_\text{Co}$ scan of investigation 11 at canonical $t_\text{Co}$. Each part has an overview page (one narrow
   column per value) and one Summary_DoubleVHS page per value (3Q Fermi surface + 3 × 3 cuts with the badges). Cut panels are
   narrow in k and tall in E; the energy window follows $J_\text{Co} + |t_\text{Co}|$ (−0.10 … +0.13 eV at the canonical point).
+- **Part 3, wide $t_\text{Co}$ range** (`investigation12_Jcanon_wide.sbatch`, `INV12_SET=Jcanon INV12_T=wide`, 5 × 4 CPUs;
+  `bash submit_pipeline.sh 12w` runs it and then `investigation12_summaries.sbatch`): $|t_\text{Co}|/t_1$ = 0.04, 0.062, 0.08,
+  0.10, 0.12 at the canonical $J_\text{Co}$ ($J/|t|$ = 1.00 … 0.33), folder suffix `_Jcanon_twide`. The Summary PDF merges it with
+  part 2 into one $t_\text{Co}$ scan of 9 values. `INV12_T=wide` also works for the $J_\text{Co}/|t_\text{Co}|$ grid (main sbatch,
+  folder suffix `_twide`).
 - **Plotter output** (`plots/`): `Inv12_cuts_grid_<texture>.pdf` ($t_\text{Co}$ × $J_\text{Co}$, 0° cut with the badge, narrow in k and tall in E),
   `Inv12_splitting_vs_J_and_tCo.pdf` (+ fit), `Inv12_vHs_shape_vs_J_and_tCo.pdf` (dip depth, position of the two maxima),
   `Inv12_band_vs_tCo.pdf`, `Inv12_doubleVHS_map.pdf`, `Inv12_FermiSurface_3Q.pdf`, `investigation12_splitting.csv`,
