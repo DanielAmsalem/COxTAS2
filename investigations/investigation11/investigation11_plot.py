@@ -22,9 +22,12 @@ within the plotted window |E| <= 0.3 eV:
      the nearest within 30 meV when the supercell level hops). This is the lower gamma branch.
   2. P = E(M) - highest E on the flanks (40-70 % of the way from M to K or K'; the tracked branch is first passed
      through a 5-point running median). A single vHs is a dome: the branch
-     peaks at M, P > max(3 meV, 0.15 * [E(M) - E(K)]). A double vHs does not descend from K to the flanks (6 meV tolerance) and either
-     dips at M (P <= -3 meV: inverse Mexican hat) or is capped flat by a gap at M (|P| <= 3 meV after rising >= 3 meV
-     from K). Anything else (no Co branch in the window, a flat band, a valley at M) is "No vHs at M".
+     peaks at M, P > max(3 meV, 0.15 * [E(M) - E(K)]). For the double test the flank reaches in to 10 % of the way
+     (P_in, same definition over 10-70 %), because at small J_Co/|t_Co| the two maxima sit close to M (~20 % at
+     J/|t| <= 0.5; investigation 12). A double vHs does not descend from K to the flanks (6 meV tolerance) and either
+     dips at M (P_in <= -3 meV: inverse Mexican hat) or is capped flat by a gap at M (|P_in| <= 3 meV after rising
+     >= 3 meV from K). Anything else (no Co branch in the window, a flat band, a valley at M) is "No vHs at M".
+     A single dome is tested first, on the 40-70 % flank, so widening the double test cannot turn a dome into a double.
   3. Gap at M = distance from the lower branch at M to the next peak above it in the Co EDC at M (weight >= 25 % of
      the strongest peak there).
 Validated on the canonical J_Co (L = 30): 3Q 3/3, 1Q 2/3 (60 deg cut single), 2Q 120 deg 0/3, J_Co = 0 single domes;
@@ -54,6 +57,7 @@ TEXTURES = [("3Q", "3Q"), ("1Q", "1Q"), ("2Q_120", r"2Q ($120^\circ$)")]
 CUTS = [("0", r"$0^\circ$ Cut", "#FFD700"), ("60", r"$60^\circ$ Cut", "#00FFFF"), ("120", r"$120^\circ$ Cut", "#00FF00")]
 EWIN, MAX_STEP, FLOOR, FLANK = 0.3, 0.012, 0.08, (0.4, 0.7)
 P_ABS, P_REL, UPPER_W, K_TOL = 0.003, 0.15, 0.25, 0.006
+FLANK_IN = 0.1
 SERIES = {"3Q": ("#257de0", "o"), "1Q": ("#f47230", "s"), "2Q_120": ("#00b894", "^")}
 
 
@@ -102,7 +106,7 @@ def double_vhs(A, E, half):
     sel = np.where(np.abs(E) <= EWIN + 1e-9)[0]
     amax = float(A.max())          # whole -1 ... +1 eV range: weak hybridization tails of a far-away Co band stay below the floor
     nan = float("nan")
-    res = {"status": "none", "P_meV": nan, "rise_meV": nan, "E_K_meV": nan, "E_M_meV": nan, "gap_meV": nan, "M_peaks_meV": ""}
+    res = {"status": "none", "P_meV": nan, "P_in_meV": nan, "rise_meV": nan, "E_K_meV": nan, "E_M_meV": nan, "gap_meV": nan, "M_peaks_meV": ""}
     if amax <= 0:
         return res
     left = _track(A, E, 0, half, sel, FLOOR * amax)            # left[i]  at k = i
@@ -115,18 +119,21 @@ def double_vhs(A, E, half):
     fl_right = right[[int(round((n - 1 - half) * (1 - x))) for x in xs]]
     e_K, e_M = 0.5 * (left[0] + right[0]), 0.5 * (left[-1] + right[-1])
     flank = max(fl_left.max(), fl_right.max())
-    P, rise = e_M - flank, e_M - e_K
+    # for the double test the flank reaches in to 10 % of M -> K: at small J/|t| the two maxima sit close to M (~20 %)
+    xi = np.linspace(FLANK_IN, FLANK[1], 13)
+    flank_in = max(left[[int(round(half * (1 - x))) for x in xi]].max(), right[[int(round((n - 1 - half) * (1 - x))) for x in xi]].max())
+    P, rise, P_in = e_M - flank, e_M - e_K, e_M - flank_in
     edc = A[half - 1:half + 2].mean(axis=0)
     eps, amps = _peaks(edc, E, sel, 0.0)
     keep = amps >= UPPER_W * amps.max() if len(amps) else []
     eps, amps = (eps[keep], amps[keep]) if len(amps) else (eps, amps)
     above = eps[eps > e_M + 0.005]
-    res.update(P_meV=1e3 * P, rise_meV=1e3 * rise, E_K_meV=1e3 * e_K, E_M_meV=1e3 * e_M,
+    res.update(P_meV=1e3 * P, P_in_meV=1e3 * P_in, rise_meV=1e3 * rise, E_K_meV=1e3 * e_K, E_M_meV=1e3 * e_M,
                gap_meV=1e3 * (above.min() - e_M) if len(above) else nan,
                M_peaks_meV=" ".join(f"{1e3 * e:.0f}" for e in eps))
     if P > max(P_ABS, P_REL * rise):
         res["status"] = "single"
-    elif P <= P_ABS and flank >= e_K - K_TOL and (P <= -P_ABS or flank - e_K >= P_ABS):
+    elif P_in <= P_ABS and flank_in >= e_K - K_TOL and (P_in <= -P_ABS or flank_in - e_K >= P_ABS):
         res["status"] = "double"   # inverse Mexican hat (dip at M), or a dome capped flat by a gap at M
     return res
 

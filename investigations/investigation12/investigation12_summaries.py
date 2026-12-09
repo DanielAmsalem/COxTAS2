@@ -7,6 +7,10 @@ Investigation 12: Summary_DoubleVHS pages for the two one-parameter scans, compi
   Part B: J_Co scan at the canonical t_Co = -0.0434 eV, J_Co/|t_Co| = 0, 0.645 (canonical), 1, 2, 4, 7, 10, 15
           (investigation 11)
 
+Part A also has a metrics page (splitting, where the gamma band sits at M, dip, filling vs t_Co) and writes
+investigation12_tscan_metrics.csv next to the PDF. The PDF goes to the plots/ folder of the last --jcanon root that has
+data (the wide scan when present).
+
 Each part opens with an overview page (one narrow column per parameter value; rows 3Q 0 deg, 1Q 0 deg, 1Q 60 deg,
 2Q (120 deg) 0 deg cuts, each panel on its own colour scale), then one Summary page per value in the layout of
 ___paper_results/Summary_DoubleVHS_3Q_1Q_2Q_*: the 3Q Fermi surface with the three K_co - M_co - K'_co cuts, and the
@@ -22,6 +26,7 @@ wide scan (0.04 ... 0.12, suffix _Jcanon_twide, INV12_T=wide); a value present i
 Usage: python investigation12_summaries.py [--jcanon ROOT [ROOT ...]] [--inv11 ROOT] [--out FILE.pdf]
 """
 import argparse
+import csv
 import glob
 import os
 import sys
@@ -184,6 +189,76 @@ def overview_page(pdf, scan, part, labels):
     pdf.savefig(fig, dpi=200); plt.close(fig)
 
 
+SERIES = {"3Q": ("#257de0", "o"), "1Q": ("#f47230", "s"), "2Q_120": ("#00b894", "^")}
+
+
+def tscan_metrics(tscan):
+    """Per t_Co and texture: verdict, splitting, lower branch at M and K, dip, vHs position, filling (Co-projected 0 deg cut;
+    1Q also on its 60 deg cut, which the stripe leaves gapless: the dome top there tracks the bare band)."""
+    from investigation12_plot import brim_fraction
+    rows = []
+    for key, ds in tscan.items():
+        for tex, ck in (("3Q", "0"), ("1Q", "0"), ("1Q", "60"), ("2Q_120", "0")):
+            d = ds[tex]
+            E = d["E_vals"].astype(float); kd = d["k_dist"].astype(float); half = int(d["k_half_index"])
+            A = d[f"A_Co_{ck}"].astype(float)
+            r = double_vhs(A, E, half)
+            rows.append({"t_over_t1": round(abs(tco_of(d)) / T1, 4), "t_Co_meV": round(1e3 * tco_of(d), 1),
+                         "J_Co_meV": round(1e3 * float(d["J_Co"]), 1), "J_over_tCo": round(float(d["J_over_tCo"]), 3),
+                         "mu_Co_eV": round(float(d["mu_Co"]), 5), "texture": tex, "cut_deg": ck, "verdict": r["status"],
+                         "splitting_meV": round(r["gap_meV"], 1), "E_M_meV": round(r["E_M_meV"], 1), "E_K_meV": round(r["E_K_meV"], 1),
+                         "dip_meV": round(-r["P_in_meV"], 1),
+                         "vHs_position_MK": round(brim_fraction(A, E, kd, half), 3) if r["status"] == "double" else float("nan"),
+                         "Co_EDC_peaks_at_M_meV": r["M_peaks_meV"], "n_Co_per_site": round(float(d["n_Co_per_site"]), 4)})
+    return rows
+
+
+def metrics_page(pdf, rows, part):
+    def series(tex, ck, field):
+        rr = sorted((r for r in rows if r["texture"] == tex and r["cut_deg"] == ck), key=lambda r: r["t_over_t1"])
+        return np.array([r["t_over_t1"] for r in rr]), np.array([r[field] for r in rr], dtype=float)
+    fig, axs = plt.subplots(2, 2, figsize=(14, 10))
+    a = axs[0, 0]
+    for tex, ck, lab in (("3Q", "0", "3Q"), ("1Q", "0", "1Q (0° cut)")):
+        x, y = series(tex, ck, "splitting_meV"); col, mk = SERIES[tex]
+        a.plot(x, y, marker=mk, color=col, lw=2, ms=8, label=lab)
+    jm = rows[0]["J_Co_meV"]
+    a.axhline(jm, color="#9e9e9e", ls="--", lw=1.2); a.text(a.get_xlim()[1], jm, " $J_{Co}$", va="center", color="#616161")
+    a.axhline(2 * jm, color="#9e9e9e", ls="--", lw=1.2); a.text(a.get_xlim()[1], 2 * jm, " $2J_{Co}$", va="center", color="#616161")
+    a.set_ylabel("splitting at $M_{co}$ (meV)"); a.set_title("Splitting at M (first order: 3Q $J_{Co}$, 1Q $2J_{Co}$)", fontsize=11)
+    a.set_ylim(bottom=0)
+    a = axs[0, 1]
+    for tex, ck, lab, ls in (("3Q", "0", "3Q: lower branch at M", "-"), ("1Q", "0", "1Q 0°: lower branch at M", "-"),
+                             ("1Q", "60", "1Q 60° (no gap): dome top at M", ":")):
+        x, y = series(tex, ck, "E_M_meV"); col, mk = SERIES[tex]
+        a.plot(x, y, marker=mk, color=col, lw=2, ms=8, ls=ls, label=lab)
+    a.axhline(0, color="black", lw=0.8)
+    a.set_ylabel("energy at $M_{co}$ relative to $E_F$ (meV)"); a.set_title("Where the γ band sits at M", fontsize=11)
+    a = axs[1, 0]
+    for tex, ck, lab in (("3Q", "0", "3Q"), ("1Q", "0", "1Q (0° cut)")):
+        x, y = series(tex, ck, "vHs_position_MK"); col, mk = SERIES[tex]
+        ok = np.isfinite(y)
+        a.plot(x[ok], y[ok], marker=mk, color=col, lw=2, ms=8, label=lab)
+    a.axhline(0.2, color="#9e9e9e", ls="--", lw=1.2)
+    a.text(a.get_xlim()[0], 0.2, " one step of the L = 30 k-mesh", va="bottom", color="#616161", fontsize=9)
+    a.set_ylim(0, 0.5)
+    a.set_ylabel(r"$|k_\mathrm{max} - M|$ / $|K - M|$")
+    a.set_title("Where the two vHs maxima sit (the dip at M is only 2-4 meV throughout)", fontsize=11)
+    a = axs[1, 1]
+    for tex in ("3Q", "1Q", "2Q_120"):
+        x, y = series(tex, "0", "n_Co_per_site"); col, mk = SERIES[tex]
+        a.plot(x, y, marker=mk, color=col, lw=2, ms=8, label=TEX_LABEL[tex])
+    a.set_ylabel(r"$n_{Co}$ (electrons per Co)"); a.set_title("Co filling", fontsize=11)
+    for a in axs.flat:
+        a.grid(alpha=0.25); a.legend(frameon=False, fontsize=9)
+        a.axvline(T_CANON, color="#bdbdbd", ls=":", lw=1)
+        a.set_xlabel(r"$|t_{Co}|/t_1$  (canonical 0.062, dotted)")
+    fig.suptitle(f"{part}: what $t_{{Co}}$ does at fixed $J_{{Co}}$ (Co-projected cuts; criterion of investigation 11)",
+                 fontsize=13, fontweight="bold")
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    pdf.savefig(fig); plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     jroot = f"{BASE}/investigation12_tCo_Jco_scan_ARPES_results_{TAG}_mu{os.environ.get('INV12_MU', 'scaled')}_Jcanon"
@@ -191,14 +266,16 @@ def main():
     ap.add_argument("--inv11", default=f"{BASE}/investigation11_Jco_scan_ARPES_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    out = args.out or os.path.join(args.jcanon[0], "plots", "Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
 
     tscan = {}
     for root in args.jcanon:                       # narrow and wide t_Co scans at canonical J_Co, one entry per t_Co
         for key, ds in load(root, "Inv12").items():
             tscan.setdefault(round(abs(float(ds["3Q"]["t_Co"])), 5), ds)
     tscan = dict(sorted(tscan.items()))
+    with_data = [r for r in args.jcanon if load(r, "Inv12")]
+    # default: next to the newest t_Co results (the last root given that has data), e.g. ..._Jcanon_twide/plots/
+    out = args.out or os.path.join((with_data or args.jcanon)[-1], "plots", "Inv12_Summary_DoubleVHS_tCo_and_Jco_scans.pdf")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     jscan = load(args.inv11, "Inv11")
     jscan = dict(sorted(jscan.items(), key=lambda kv: float(kv[1]["3Q"]["J_over_tCo"])))
     if not tscan and not jscan:
@@ -211,6 +288,10 @@ def main():
                          + ("\n(canonical)" if abs(abs(float(v['3Q']['t_Co'])) / T1 - T_CANON) < 5e-4 else
                             f"\n$J_{{Co}}/|t_{{Co}}|$ = {float(v['3Q']['J_over_tCo']):.2f}") for k, v in tscan.items()}
             overview_page(pdf, tscan, partA, labels)
+            rows = tscan_metrics(tscan)
+            metrics_page(pdf, rows, partA)
+            with open(os.path.join(os.path.dirname(out), "investigation12_tscan_metrics.csv"), "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
             for k, ds in tscan.items():
                 summary_page(pdf, ds, partA, labels[k].replace("\n", " "))
         partB = r"B. $J_{Co}$ scan at the canonical $t_{Co}$ = −43.4 meV"
