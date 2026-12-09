@@ -38,6 +38,7 @@
 #      investigation9_ripples_AMR_L36.sbatch               2 tasks x 10 CPUs =  20 CPUs, 60 GB/task  (together 292)
 #  10  investigation10_canting_series_AMR.sbatch           8 tasks x 17 CPUs = 136 CPUs, 60 GB/task
 #  11  investigation11_Jco_scan_ARPES.sbatch               8 tasks x  4 CPUs =  32 CPUs, 16 GB/task
+#  12  investigation12_tCo_Jco_scan_ARPES.sbatch          15 tasks x  4 CPUs =  60 CPUs, 16 GB/task  (INV12_MU=fixed: mu_Co held)
 #   Plotter of investigation N: investigationN_plot.sbatch (1 CPU, 16-20 GB).
 # =============================================================================
 set -euo pipefail
@@ -60,6 +61,7 @@ compute_sbatch() {   # one or more sbatch files per investigation (relative to W
         9) echo "$d/investigation9_ripples_AMR.sbatch $d/investigation9_ripples_AMR_L36.sbatch" ;;
         10) echo "$d/investigation10_canting_series_AMR.sbatch" ;;
         11) echo "$d/investigation11_Jco_scan_ARPES.sbatch" ;;
+        12) echo "$d/investigation12_tCo_Jco_scan_ARPES.sbatch" ;;
         *) return 1 ;;
     esac
 }
@@ -90,7 +92,7 @@ JOBS=("$@")
 # --- Check everything before submitting anything ---
 [ -f canonical_params.py ] || { echo "Missing $WORKDIR/canonical_params.py -- deploy it first"; exit 1; }
 for j in "${JOBS[@]}"; do
-    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8 9 10 11)"; exit 1; }
+    sbs=$(compute_sbatch "$j") || { echo "Unknown investigation '$j' (valid: 1 2 3 4 5 6 7 8 9 10 11 12)"; exit 1; }
     files=($sbs)
     [ -z "${NOPLOT:-}" ] && files+=("$(plot_sbatch "$j")")
     for f in "${files[@]}"; do

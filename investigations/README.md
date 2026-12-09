@@ -30,6 +30,7 @@ files, and a plotter (`investigationN_plot.py` + `investigationN_plot.sbatch`).
 | 9 | What makes the ripple bunch R1–R3 of the φ = 0 AMR? | `investigation9_ripples_AMR` (16 × 17), `investigation9_ripples_AMR_L36` (2 × 10) | `investigation9_ripples_results_tperp0.065_V0.07_muCo0.0957/` |
 | 10 | How does the canting build up the harmonics that make the ripples? | `investigation10_canting_series_AMR` (8 × 17) | `investigation10_canting_series_results_tperp0.065_V0.07_muCo0.0957/` |
 | 11 | How does the size of $J_\text{Co}$ change the Fermi surface and the double vHs of 3Q, 1Q and 2Q (120°)? | `investigation11_Jco_scan_ARPES` (8 × 4) | `investigation11_Jco_scan_ARPES_results_tperp0.065_V0.07_muCo0.0957/` |
+| 12 | How does the double-vHs splitting depend on both $J_\text{Co}$ and $t_\text{Co}$? | `investigation12_tCo_Jco_scan_ARPES` (15 × 4) | `investigation12_tCo_Jco_scan_ARPES_results_tperp0.065_V0.07_muscaled/` |
 
 From investigation 9 on, results folders and figures carry the `investigationN` / `InvN` prefix. Shared analysis
 helpers (harmonics, maxima, symmetry splits, Hall-free ρ, domain average, torque) are in `investigations/amr_tools.py`.
@@ -206,4 +207,42 @@ Plotters use 1 CPU and 16–32 GB.
     band near +$J_\text{Co}$. The γ pockets leave the Fermi surface; only the Ta pockets remain.
     At 4 and 7 the majority band is still inside −0.3 eV and dips at M for every texture, so the texture selectivity is lost
     (only the 1Q 60° cut stays a dome). From 10 on no Co band lies within ±0.3 eV.
+
+## Investigation 12: the double-vHs splitting vs $J_\text{Co}$ and $t_\text{Co}$ (ready to run; previewed at L = 30)
+- **Runs** (investigation 11 setup: canonical model, $J_\text{CoTa}$ = 0.28 eV, h = 0, textures 3Q / 1Q / 2Q (120°)):
+  - $|t_\text{Co}|/t_1$ = 0.055, 0.060, 0.062 (canonical), 0.070, 0.075 × $J_\text{Co}/|t_\text{Co}|$ = 0, 1, 2 (J in units of the
+    $t_\text{Co}$ of the same task): 15 tasks;
+  - $\mu_\text{Co}$ follows $t_\text{Co}$ (default `INV12_MU=scaled`): $\mu_\text{Co}=2.545\,t_\text{Co}+\kappa V^2$, which is −0.0957 eV at the canonical
+    $t_\text{Co}$ and keeps the bare γ band at the same filling ($n_\text{Co}$ = 0.25 at $J_\text{Co}$ = 0 for every $t_\text{Co}$).
+    `INV12_MU=fixed` holds $\mu_\text{Co}$ = −0.0957 eV instead (separate results folder).
+- **Plotter output** (`plots/`): `Inv12_cuts_grid_<texture>.pdf` ($t_\text{Co}$ × $J_\text{Co}$, 0° cut with the badge),
+  `Inv12_splitting_vs_J_and_tCo.pdf` (+ fit), `Inv12_vHs_shape_vs_J_and_tCo.pdf` (dip depth, position of the two maxima),
+  `Inv12_band_vs_tCo.pdf`, `Inv12_doubleVHS_map.pdf`, `Inv12_FermiSurface_3Q.pdf`, `investigation12_splitting.csv`,
+  `investigation12_fit.csv`, `investigation12_shape.csv`. The double-vHs criterion is investigation 11's (imported).
+- **First-order picture** (degenerate perturbation theory at the three $M_\text{co}$ points, coupled by $M_a+Q_b=M_c$):
+  - 3Q: $H_M=(J_\text{Co}/\sqrt3)\sum_j\sigma_j\otimes T_j$ has eigenvalues −J, 0, +J (two each): three levels $J_\text{Co}$ apart.
+  - 1Q: $E_M\pm J_\text{Co}$ on the two cuts the stripe couples (splitting 2 $J_\text{Co}$); the third cut is untouched.
+  - 120°: Q at K does not couple the M points, so no first-order splitting.
+  - Check at the canonical point: bare dome top +26 meV, and the 3Q Co EDC at M has peaks at −2, 22, 54 meV ≈ 26 − 28, 26, 26 + 28.
+- **Preview** (same code, L = 30, Claude's cloud workspace, 9 Dec 2026). Splitting at M in meV, 3Q / 1Q:
+
+  | $\|t_\text{Co}\|/t_1$ | $\|t_\text{Co}\|$ (meV) | $J_\text{Co}=\|t_\text{Co}\|$ | $J_\text{Co}=2\|t_\text{Co}\|$ |
+  |---|---|---|---|
+  | 0.055 | 38.5 | 32 / 80 | 60 / 156 |
+  | 0.060 | 42.0 | 36 / 88 | 64 / 171 |
+  | 0.062 | 43.4 | 38 / 90 | 66 / 177 |
+  | 0.070 | 49.0 | 44 / 100 | 74 / 200 |
+  | 0.075 | 52.5 | 46 / 108 | 80 / 212 |
+
+  - **The splitting is set by $J_\text{Co}$**, as the first-order picture says: 1Q = $J_\text{Co}$ (2.10 − 0.03 $J_\text{Co}/|t_\text{Co}|$),
+    3Q = $J_\text{Co}$ (0.98 − 0.11 $J_\text{Co}/|t_\text{Co}|$), rms 0.8 meV over all 10 points each. $t_\text{Co}$ enters only through the
+    small $J_\text{Co}/|t_\text{Co}|$ correction (3Q: 0.87 $J_\text{Co}$ at $J_\text{Co}=|t_\text{Co}|$, 0.76 $J_\text{Co}$ at 2 $|t_\text{Co}|$).
+  - **The shape is set by $J_\text{Co}/|t_\text{Co}|$:** the two vHs maxima sit 40 % (3Q) / 35–39 % (1Q) of the way from M to K at
+    $J_\text{Co}=|t_\text{Co}|$ and 60 % / 60–63 % at 2 $|t_\text{Co}|$, for every $t_\text{Co}$. The dip at M is 0.14–0.18 $|t_\text{Co}|$ (3Q) and
+    0.08–0.10 $|t_\text{Co}|$ (1Q) at $J_\text{Co}=|t_\text{Co}|$, 0.38–0.42 and 0.25–0.29 $|t_\text{Co}|$ at 2 $|t_\text{Co}|$.
+  - **$t_\text{Co}$ alone** ($J_\text{Co}$ = 0) scales the dome: the K → M rise is ≈ $|t_\text{Co}|$ (38 → 52 meV) and the top sits at ≈ 0.57 $|t_\text{Co}|$.
+  - **Counting:** 3Q 3/3 and 1Q 2/3 at every $t_\text{Co}$ and $J_\text{Co}$ > 0; 120° 0/3 at $J_\text{Co}=|t_\text{Co}|$ and 3/3 at 2 $|t_\text{Co}|$
+    (as in investigation 11) for every $t_\text{Co}$.
+  - With $\mu_\text{Co}$ scaled, the whole Co block scales with $|t_\text{Co}|$ at fixed $J_\text{Co}/|t_\text{Co}|$; the near-perfect collapse shows that
+    $V_\text{CoTa}$ and the Ta bands do not break that scaling noticeably.
 
