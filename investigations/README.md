@@ -29,6 +29,7 @@ files, and a plotter (`investigationN_plot.py` + `investigationN_plot.sbatch`).
 | 8 | Building the model term by term: which term makes which feature? | `investigation8_construction_AMR` (15 × 17) | `job8_construction_results_tperp0.065_V0.07/` |
 | 9 | What makes the ripple bunch R1–R3 of the φ = 0 AMR? | `investigation9_ripples_AMR` (16 × 17), `investigation9_ripples_AMR_L36` (2 × 10) | `investigation9_ripples_results_tperp0.065_V0.07_muCo0.0957/` |
 | 10 | How does the canting build up the harmonics that make the ripples? | `investigation10_canting_series_AMR` (8 × 17) | `investigation10_canting_series_results_tperp0.065_V0.07_muCo0.0957/` |
+| 11 | How does the size of $J_\text{Co}$ change the Fermi surface and the double vHs of 3Q, 1Q and 2Q (120°)? | `investigation11_Jco_scan_ARPES` (8 × 4) | `investigation11_Jco_scan_ARPES_results_tperp0.065_V0.07_muCo0.0957/` |
 
 From investigation 9 on, results folders and figures carry the `investigationN` / `InvN` prefix. Shared analysis
 helpers (harmonics, maxima, symmetry splits, Hall-free ρ, domain average, torque) are in `investigations/amr_tools.py`.
@@ -168,3 +169,41 @@ Plotters use 1 CPU and 16–32 GB.
   - the coefficients $a_{2n}$ compared with the harmonics of the canted texture alone (geometry vs electrons);
   - the birth of each ripple: maxima vs c, and the harmonic order needed to reproduce them;
   - `investigation10_summary.csv` and `investigation10_coefficients.csv`.
+
+## Investigation 11: $J_\text{Co}$ scan of the Fermi surface and the double vHs (ready to run; previewed at L = 30)
+- **Why:** the ARPES team asks how the size of the Co exchange changes the Fermi surface and the double vHs of each
+  texture. The reference figure `___paper_results/Summary_DoubleVHS_3Q_1Q_2Q_noVcota_20261201_003642.pdf` came from
+  `KMKtag_AND_ARPES_hightenedkondo.py`, with older parameters ($J_\text{CoTa}$ = 10 $J_\text{Co}$) and badges set by hand.
+- **Runs** (canonical investigation 6 model: $t_\perp$ = 0.065, V = 0.07, $\mu_\text{Co}$ = −0.0957 eV; $J_\text{CoTa}$ fixed at 0.28 eV;
+  h = 0, so no canting and no Zeeman):
+  - $J_\text{Co}/|t_\text{Co}|$ = 0, 1, 2, 4, 7, 10, 15 with $|t_\text{Co}|$ = 0.0434 eV (up to 0.651 eV), plus the canonical
+    $J_\text{Co}$ = 0.028 eV (0.645 $|t_\text{Co}|$) as the reference: 8 tasks;
+  - textures as in the reference script: 3Q (the broken tetrahedral 3Q of the transport runs), 1Q stripe $(0,0,(-1)^{m_1})$,
+    2Q (120°) in-plane with angle $(2\pi/3)(2m_1+m_2)$; computed in parallel inside each task;
+  - 400 × 400 Fermi-surface grid (full weight and Co rows only); the three $K_\text{co}$–$M_\text{co}$–$K'_\text{co}$ cuts on −1 … +1 eV
+    in 2 meV steps, full weight and Co rows only; the Co filling.
+  - About 1 GB per texture and 2–3 min per texture on one core at L = 30.
+- **Plotter output** (`plots/`):
+  - `Summary_DoubleVHS_3Q_1Q_2Q_<J>.pdf`: one per $J_\text{Co}$, in the layout of the reference, with computed badges;
+  - `Inv11_FermiSurface_vs_Jco.pdf`, `Inv11_FermiSurface_Co_vs_Jco.pdf`: textures × $J_\text{Co}$;
+  - `Inv11_cuts_vs_Jco_<texture>.pdf` (±0.3 eV) and `_wide.pdf` (±1 eV); `Inv11_EDC_at_M.pdf`;
+  - `Inv11_doubleVHS_map.pdf`, `Inv11_gap_and_filling_vs_Jco.pdf`, `investigation11_doubleVHS.csv`.
+- **Double-vHs criterion** (Co-projected cut, |E| ≤ 0.3 eV; details in the plotter docstring):
+  - follow the brightest γ branch from $K_\text{co}$ and from $K'_\text{co}$ to $M_\text{co}$ by continuity in energy;
+  - single vHs: the branch peaks at M (a dome);
+  - double vHs: the branch dips at M (inverse Mexican hat), or is capped flat by a gap at M;
+  - the badge also gives the distance from the branch at M to the next Co peak above it.
+  - At the canonical $J_\text{Co}$ single domes have P = E(M) − E(flanks) = +12 … +14 meV and gapped cuts −2 … 0 meV.
+- **Preview** (same code, L = 30, run in Claude's cloud workspace on 9 Dec 2026):
+  - **Canonical $J_\text{Co}$:** 3Q 3/3, 1Q 2/3 (the 60° cut stays single), 2Q 0/3, as in investigations 2 and 6.
+  - **$J_\text{Co}$ = 0:** a single dome on every cut of every texture. $J_\text{CoTa}$ alone does not gap the γ band.
+  - **Up to 2 $|t_\text{Co}|$:** 3Q and 1Q keep the counting (3/3, 2/3). The splitting at M grows with $J_\text{Co}$:
+    about 2 $J_\text{Co}$ for 1Q (58, 90, 178 meV) and 0.75–0.9 $J_\text{Co}$ for 3Q (24, 38, 66 meV).
+    2Q stays single up to $|t_\text{Co}|$, then dips by 6–8 meV at M at 2 $|t_\text{Co}|$: the weak-coupling counting stops
+    holding once $J_\text{Co}$ is comparable to the γ band's dispersion near $E_F$.
+  - **From 4 $|t_\text{Co}|$ (0.17 eV):** the Co level is half filled ($n_\text{Co}$ = 0.25 at $J_\text{Co}$ = 0, 0.34 canonical, 0.54–0.69 at
+    2 $|t_\text{Co}|$, 1.00 from 4 on). $E_F$ lies in the Co exchange gap, with the majority band near −$J_\text{Co}$ and the minority
+    band near +$J_\text{Co}$. The γ pockets leave the Fermi surface; only the Ta pockets remain.
+    At 4 and 7 the majority band is still inside −0.3 eV and dips at M for every texture, so the texture selectivity is lost
+    (only the 1Q 60° cut stays a dome). From 10 on no Co band lies within ±0.3 eV.
+
