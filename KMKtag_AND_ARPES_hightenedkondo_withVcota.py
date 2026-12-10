@@ -41,13 +41,13 @@ mu_Ta = 2.5 * t_Ta_intra
 
 # --- Cobalt (Co) Parameters ---
 t_Co = -0.062 * t_Ta_intra
-J_Co = 0.04 * t_Ta_intra
+J_Co = 0.04 * t_Ta_intra # 0.028
 mu_Co = 2.545 * t_Co
 
 # --- Coupling Parameters ---
 V_CoTa = 0.1 * t_Ta_intra
 # MODERATE BOOST: Large enough to make the gap visible, small enough to preserve the Star of David
-J_CoTa = 10 * J_Co
+J_CoTa = 10 * J_Co # 0.28
 
 # --- ARPES Grid & Resolution Parameters ---
 eta = 0.015
