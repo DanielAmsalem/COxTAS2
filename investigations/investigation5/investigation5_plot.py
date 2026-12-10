@@ -54,8 +54,8 @@ def parse_args():
     args = ap.parse_args()
     base = "/home/amsalda/Co3rd_Ta_S2"
     names = ("job5_Vscan_AMR_results", "job5_Vscan_ARPES_results")
-    args.amr_root = args.amr_root or f"{base}/{names[0]}_tperp{T_PERP:g}"
-    args.arpes_root = args.arpes_root or f"{base}/{names[1]}_tperp{T_PERP:g}"
+    args.amr_root = args.amr_root or f"{base}/investigations/old_investigations_named_jobs/{names[0]}_tperp{T_PERP:g}"
+    args.arpes_root = args.arpes_root or f"{base}/investigations/old_investigations_named_jobs/{names[1]}_tperp{T_PERP:g}"
     return args
 
 

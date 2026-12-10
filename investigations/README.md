@@ -10,6 +10,10 @@ files, and a plotter (`investigationN_plot.py` + `investigationN_plot.sbatch`).
   Each script adds the root to `sys.path`, so it runs from any working directory.
 - **Outputs** go to absolute cluster paths, `/home/amsalda/Co3rd_Ta_S2/<results folder>/`. Investigation N is the former
   Job N, so results folders, figure names and log lines keep the `jobN` / `JobN` prefix. Logs: `/home/amsalda/Co3rd_Ta_S2/jobs/`.
+- **Results of investigations 1–8** (the `jobN_…_results…` folders, from when they were Job N) live in
+  `investigations/old_investigations_named_jobs/`; every script and plotter points there. Investigations 9–12 write
+  their results folders at the workspace root. Results that are not from a Job / Investigation (`chi_sweep_results`,
+  `JointModel_…`) are in `zfAMR_FC_results/`.
 - **Conventions:**
   - Model: L = 30 (2 Ta layers + √3×√3 Co, 4200 states).
   - Field and texture: broken-3Q texture with in-plane canting $c=\chi h\,g\mu_B$; no Zeeman term in transport.

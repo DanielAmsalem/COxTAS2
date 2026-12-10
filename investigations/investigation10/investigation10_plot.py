@@ -4,8 +4,8 @@ Investigation 10 plotter: the canting series of the zfAMR.
 
 Combines every phi = 0 JSON of the investigation 6 model that is available:
   investigation 10  <BASE>/investigation10_canting_series_results_<TAG>_muCo0.0957/Inv10_series_h<h>_*/
-  investigation 7   <BASE>/job7_hscan_results_<TAG>_muCo0.0957/Job7_dressed_*/
-  investigation 6   <BASE>/job6_dressedCo_AMR_results_<TAG>_muCo0.0957/Job6_dressed_*/   (chi = 1, 10, 100)
+  investigation 7   <BASE>/investigations/old_investigations_named_jobs/job7_hscan_results_<TAG>_muCo0.0957/Job7_dressed_*/
+  investigation 6   <BASE>/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_<TAG>_muCo0.0957/Job6_dressed_*/   (chi = 1, 10, 100)
 c = chi h g mu_B. AMR = Hall-free (rho - <rho>) / <rho> in % (the Fermi-sea sigma_xy^anti is not smooth in c).
 Writes <investigation 10 root>/plots/
   Inv10_harmonics_vs_c.pdf     |A_2n|(c), n = 1..8, phi = 0 and 90, with a_2n c^n from the small-c fit
@@ -72,8 +72,8 @@ def texture_harmonics(c, n_theta=720):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--inv10-root", default=f"{BASE}/investigation10_canting_series_results_{SFX}")
-    ap.add_argument("--inv7-root", default=f"{BASE}/job7_hscan_results_{SFX}")
-    ap.add_argument("--inv6-root", default=f"{BASE}/job6_dressedCo_AMR_results_{SFX}")
+    ap.add_argument("--inv7-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job7_hscan_results_{SFX}")
+    ap.add_argument("--inv6-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_{SFX}")
     ap.add_argument("--c-fit", type=float, default=0.05, help="largest c used for the small-c coefficients")
     args = ap.parse_args()
     pts = collect([("inv10", args.inv10_root, "Inv10_*"), ("inv7", args.inv7_root, "Job7_*"), ("inv6", args.inv6_root, "Job6_*")])

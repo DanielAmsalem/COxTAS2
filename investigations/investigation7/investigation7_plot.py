@@ -101,7 +101,7 @@ def load(root):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("root", nargs="?", default=f"{BASE}/job7_hscan_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
+    ap.add_argument("root", nargs="?", default=f"{BASE}/investigations/old_investigations_named_jobs/job7_hscan_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
     ap.add_argument("--theta-offset", type=float, default=-90.0)
     ap.add_argument("--exp-phi0", default=None)
     ap.add_argument("--exp-phi90", default=None)

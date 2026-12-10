@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Dedicated Plotter for Job 3 (Finite Out-of-Plane h_z Vector Spin-ARPES + All 9 Ablations).
-Reads /home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results/ and outputs PDFs into
-/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results/plots/.
+Reads /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job3_ARPES_finite_hz_results/ and outputs PDFs into
+/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job3_ARPES_finite_hz_results/plots/.
 """
 import os
 import csv
@@ -17,7 +17,7 @@ if _REPO_ROOT not in _sys.path:
     _sys.path.insert(0, _REPO_ROOT)  # canonical_params.py lives in the repository root
 from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
-ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_{TAG}")
+ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job3_ARPES_finite_hz_results_{TAG}")
 
 ABLATION_ORDER = [
     ("full",        rf"Canonical Model ($V_{{\mathrm{{CoTa}}}}={V_COTA:g}$, $t_\perp={T_PERP:g}$)"),

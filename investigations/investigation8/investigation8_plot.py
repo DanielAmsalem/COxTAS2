@@ -112,8 +112,8 @@ def frame(th_sim, a, off):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("root", nargs="?", default=f"{BASE}/job8_construction_results_{TAG}")
-    ap.add_argument("--full-root", default=f"{BASE}/job6_dressedCo_AMR_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
+    ap.add_argument("root", nargs="?", default=f"{BASE}/investigations/old_investigations_named_jobs/job8_construction_results_{TAG}")
+    ap.add_argument("--full-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
     ap.add_argument("--theta-offset", type=float, default=-90.0)
     args = ap.parse_args()
     root = Path(args.root)

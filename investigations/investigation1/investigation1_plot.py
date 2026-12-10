@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 Dedicated Plotter for Job 1 (Spin-Polarization + Hamiltonian Ablation Study).
-Reads ONLY /home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results/
-and saves all figures into /home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results/plots/.
+Reads ONLY /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job1_ablation_spin_results/
+and saves all figures into /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job1_ablation_spin_results/plots/.
 """
 import os
 import re
@@ -18,7 +18,7 @@ if _REPO_ROOT not in _sys.path:
 from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 from collections import defaultdict
 
-ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/job1_ablation_spin_results_{TAG}")
+ROOT_DIR = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job1_ablation_spin_results_{TAG}")
 THETA_OFFSET_DEG = 0.0  # Raw simulation frame (green main peak ~126 deg, red ~140 deg)
 MAX_HARMONIC = 12
 

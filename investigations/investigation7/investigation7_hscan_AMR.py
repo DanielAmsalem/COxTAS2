@@ -18,7 +18,7 @@ the cos(2n theta) harmonic starts at order c^n. investigation7_plot.py counts th
 
 12 tasks * 17 CPUs = 204 CPUs (<= 300). Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of 60 GB.
 Output per task (Job 1 JSON schema + n_Ta_per_site / n_Co_per_site per theta; metadata.mu_Co, c_canting):
-  /home/amsalda/Co3rd_Ta_S2/job7_hscan_results_<TAG>_muCo0.0957/Job7_dressed_broken_3Q_eta0.015_h<h>_chi100/
+  /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job7_hscan_results_<TAG>_muCo0.0957/Job7_dressed_broken_3Q_eta0.015_h<h>_chi100/
 Plot with investigation7_plot.py.
 """
 
@@ -97,7 +97,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job7_hscan_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job7_hscan_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
 out_dir = out_root / f"Job7_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

@@ -17,7 +17,7 @@ JOB 3: FINITE OUT-OF-PLANE FIELD (h_z) VECTOR SPIN-ARPES ACROSS ALL 9 ABLATIONS
     2. hz_p11  : h_z = +11.0 T (experimental high field)
     3. hz_p40  : h_z = +40.0 T (strong positive z-field)
     4. hz_m40  : h_z = -40.0 T (strong negative z-field; tests chiral +hz vs -hz asymmetry)
-- Saves compact .npz files to /home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_<TAG>/.
+- Saves compact .npz files to /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job3_ARPES_finite_hz_results_<TAG>/.
 """
 
 # --- Setup SLURM Thread Allocation BEFORE NUMPY ---
@@ -115,7 +115,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job3_ARPES_finite_hz_results_{TAG}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job3_ARPES_finite_hz_results_{TAG}")
 out_dir = out_root / f"Job3_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

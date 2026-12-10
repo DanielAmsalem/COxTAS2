@@ -90,10 +90,10 @@ LAB_NEW = rf"dressed, $\mu_{{Co}}$ = {MU_CO_DRESSED:g} eV (Job 6)"
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sfx = f"{TAG}_muCo{abs(MU_CO_DRESSED):g}"
-    ap.add_argument("--amr-root", default=f"{BASE}/job6_dressedCo_AMR_results_{sfx}")
-    ap.add_argument("--arpes-root", default=f"{BASE}/job6_dressedCo_ARPES_results_{sfx}")
-    ap.add_argument("--ref-amr-root", default=f"{BASE}/job1_ablation_spin_results_{TAG}")
-    ap.add_argument("--ref-arpes-root", default=f"{BASE}/job2_ARPES_ablation_results_{TAG}")
+    ap.add_argument("--amr-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_{sfx}")
+    ap.add_argument("--arpes-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job6_dressedCo_ARPES_results_{sfx}")
+    ap.add_argument("--ref-amr-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job1_ablation_spin_results_{TAG}")
+    ap.add_argument("--ref-arpes-root", default=f"{BASE}/investigations/old_investigations_named_jobs/job2_ARPES_ablation_results_{TAG}")
     ap.add_argument("--snapshot", default="h0_ref", help="ARPES snapshot: h0_ref, h40_th0, h40_th42, h40_th130")
     ap.add_argument("--exp-phi0", default=None, help="experimental zfAMR for current along phi = 0")
     ap.add_argument("--exp-phi90", default=None, help="experimental zfAMR for current along phi = 90 deg")

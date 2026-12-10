@@ -236,6 +236,9 @@ Results are not tracked in git (see `.gitignore`). The table lists every folder 
   each followed by its plotter; each step starts when the previous one has ended, which keeps the group under
   300 CPUs. Investigations 5 and 6 submit their AMR and ARPES parts together (176 and 107 CPUs). `DRYRUN=1` previews, `NOPLOT=1` skips the
   plotters, `DEP=afterok` stops the chain if a task fails, `V_COTA=<value>` runs investigations 1–4 at another V_CoTa.
+* **Folder layout (2026-12-10):** results of investigations 1–8 (`jobN_…_results…`) are in
+  `investigations/old_investigations_named_jobs/`; those of 9–12 at the root; `chi_sweep_results` and the `JointModel_…`
+  folders in `zfAMR_FC_results/`. The cluster mirrors this (`cluster_tools/`, runbook in the Claude project).
 * Output paths are **hardcoded absolute cluster paths** (`/home/amsalda/Co3rd_Ta_S2/...`). `main.py` and `chi_sweep.py`
   write relative to the working directory.
 

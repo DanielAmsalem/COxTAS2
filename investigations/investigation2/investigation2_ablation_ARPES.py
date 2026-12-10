@@ -16,7 +16,7 @@ JOB 2: FINITE-FIELD VECTOR SPIN-ARPES (A, Sx, Sy, Sz) ACROSS ALL 9 JOB-1 ABLATIO
     4. h40_th130 : h = 40 T, theta = 130 deg (AMR Main Peak)
 - Computes 2D (A, Sx, Sy, Sz) at E_F = 0 and 1D (A, Sx, Sy, Sz) on ALL THREE
   superlattice K_co - M_co - K'_co cuts (0, 60, 120 deg) via chunked BLAS matmul.
-- Saves compact .npz data files to /home/amsalda/Co3rd_Ta_S2/job2_ARPES_ablation_results_<TAG>/.
+- Saves compact .npz data files to /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job2_ARPES_ablation_results_<TAG>/.
 - CANONICAL BASELINE: t_Ta_inter and V_CoTa come from canonical_params.py (bare t_perp = 0.065 eV;
   V_CoTa = 0.07 eV, chosen 2026-12-07; env V_COTA overrides). 'full' = canonical model,
   'no_V_CoTa' switches the Co-Ta hybridization off. Output folders carry both values (TAG).
@@ -118,7 +118,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job2_ARPES_ablation_results_{TAG}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job2_ARPES_ablation_results_{TAG}")
 out_dir = out_root / f"Job2_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

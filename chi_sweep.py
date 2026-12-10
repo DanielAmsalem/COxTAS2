@@ -108,7 +108,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 
 # Dedicated parent folder so existing zfAMR_FC_results are never overwritten,
 # while subfolder names match plot_peaks.py / plot_zfAMR.py regex verbatim.
-base_out_root = Path(f"chi_sweep_results_{TAG}")  # canonical runs
+base_out_root = Path(f"zfAMR_FC_results/chi_sweep_results_{TAG}")  # canonical runs
 out_dir = base_out_root / f"no_sat_Under90_JointModel_Transport_T0_Canted_{assigned_cfg}_eta{eta_0}_h{assigned_h}"
 out_dir.mkdir(parents=True, exist_ok=True)
 

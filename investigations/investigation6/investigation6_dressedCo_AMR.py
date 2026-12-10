@@ -20,7 +20,7 @@ Tasks: Job 1's six 'full' points, h = 11, 40 T x chi = 1, 10, 100; phi = 0..90 d
 Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of 60 GB per task.
 
 Output per task (Job 1 JSON schema + n_Ta_per_site / n_Co_per_site per theta; metadata.mu_Co):
-  /home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_<TAG>_muCo0.0957/Job6_dressed_broken_3Q_eta0.015_h<h>_chi<chi>/
+  /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_<TAG>_muCo0.0957/Job6_dressed_broken_3Q_eta0.015_h<h>_chi<chi>/
 Plot with investigation6_plot.py (against Job 1 'full' and Job 2 'full'; optional experimental overlay).
 """
 
@@ -98,7 +98,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job6_dressedCo_AMR_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job6_dressedCo_AMR_results_{TAG}_muCo{abs(MU_CO_DRESSED):g}")
 out_dir = out_root / f"Job6_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

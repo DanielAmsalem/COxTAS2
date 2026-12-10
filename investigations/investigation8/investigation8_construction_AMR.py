@@ -26,7 +26,7 @@ A removed Ta layer has its rows and columns cleared in H, Vx, Vy and an on-site 
 
 15 tasks * 17 CPUs = 255 CPUs (<= 300). Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of 60 GB.
 Output per task (Job 1 JSON schema + n_Ta_per_site / n_Co_per_site per theta; metadata.mu_Co, ta_layers):
-  /home/amsalda/Co3rd_Ta_S2/job8_construction_results_<TAG>/Job8_<variant>_broken_3Q_eta0.015_h40.0_chi100/
+  /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job8_construction_results_<TAG>/Job8_<variant>_broken_3Q_eta0.015_h40.0_chi100/
 Plot with investigation8_plot.py.
 """
 
@@ -121,7 +121,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job8_construction_results_{TAG}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job8_construction_results_{TAG}")
 out_dir = out_root / f"Job8_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

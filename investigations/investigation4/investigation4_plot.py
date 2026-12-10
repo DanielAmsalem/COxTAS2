@@ -31,7 +31,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(f"/home/amsalda/Co3rd_Ta_S2/job4_tperp_scan_results_V{V_COTA:g}")
+ROOT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job4_tperp_scan_results_V{V_COTA:g}")
 REF_TPERP = 0.065          # canonical bare t_perp
 UNIFORM_TPERP = 0.15       # measured kz = 0 value, used uniformly (for comparison only)
 PHIS = (0.0, 90.0)

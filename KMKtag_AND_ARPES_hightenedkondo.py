@@ -22,7 +22,7 @@ from pathlib import Path
 from canonical_params import T_PERP, V_COTA, TAG  # canonical t_perp / V_CoTa (canonical_params.py)
 
 # --- Setup Output Directory ---
-output_dir = Path(f"JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_{TAG}")  # canonical (canonical_params.py)
+output_dir = Path(f"zfAMR_FC_results/JointModel_Coupled_NNNN_K0MK0tag_Superlattice_rotated_{TAG}")  # canonical (canonical_params.py)
 output_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 

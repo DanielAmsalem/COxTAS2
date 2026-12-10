@@ -20,7 +20,7 @@ Tasks: 8 values, V_CoTa / t1 = 0, 0.025, 0.05, 0.075, 0.10, 0.125, 0.15, 0.20  (
 Memory: 15 workers x 2.4 GB (measured at L=30) = ~36 GB of 60 GB per task.
 
 Output per task (Job 1 JSON schema + n_Ta_per_site / n_Co_per_site per theta):
-  /home/amsalda/Co3rd_Ta_S2/job5_Vscan_AMR_results_tperp<t_perp>/Job5_V<value>_broken_3Q_eta0.015_h40.0_chi100/
+  /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job5_Vscan_AMR_results_tperp<t_perp>/Job5_V<value>_broken_3Q_eta0.015_h40.0_chi100/
 Plot with investigation5_plot.py (AMR + ARPES side by side, optional experimental overlay).
 """
 
@@ -101,7 +101,7 @@ chi_label = f"{int(assigned_chi)}" if float(assigned_chi).is_integer() else f"{a
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(ABLATION_OVERRIDES[assigned_variant])
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_AMR_results_tperp{T_PERP:g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job5_Vscan_AMR_results_tperp{T_PERP:g}")
 out_dir = out_root / f"Job5_{assigned_variant}_{cfg_type}_eta{eta_0}_h{assigned_h}_chi{chi_label}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")

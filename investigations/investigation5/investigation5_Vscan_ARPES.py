@@ -12,7 +12,7 @@ Per V_CoTa, the same 4 snapshots as Job 2 (bare Zeeman on for h != 0):
     h40_th130 (main peak).
 2D A(k, E_F) on a 300 x 300 grid and the three K_co - M_co - K'_co cuts (0, 60, 120 deg).
 8 tasks * 5 CPUs = 40 CPUs. Memory: 4 workers x 0.9 GB (measured at L=30) = ~4 GB of 32 GB.
-Output: /home/amsalda/Co3rd_Ta_S2/job5_Vscan_ARPES_results_tperp<t_perp>/Job5_V<value>/ARPES_V<value>_<snapshot>.npz
+Output: /home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job5_Vscan_ARPES_results_tperp<t_perp>/Job5_V<value>/ARPES_V<value>_<snapshot>.npz
 """
 
 # --- Setup SLURM Thread Allocation BEFORE NUMPY ---
@@ -103,7 +103,7 @@ assigned_variant, assigned_overrides = ABLATION_LIST[task_id - 1]
 ACTIVE_PARAMS = dict(BASE_PARAMS)
 ACTIVE_PARAMS.update(assigned_overrides)
 
-out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/job5_Vscan_ARPES_results_tperp{T_PERP:g}")
+out_root = Path(f"/home/amsalda/Co3rd_Ta_S2/investigations/old_investigations_named_jobs/job5_Vscan_ARPES_results_tperp{T_PERP:g}")
 out_dir = out_root / f"Job5_{assigned_variant}"
 out_dir.mkdir(parents=True, exist_ok=True)
 run_name_0 = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
